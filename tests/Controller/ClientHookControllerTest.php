@@ -154,7 +154,7 @@ final class ClientHookControllerTest extends WebTestCase
     {
         $this->scriptLlm(static fn (): array => ['candidates' => [[
             'lesson' => 'Le catalogue est chargé une seule fois au démarrage.', 'evidence' => 'vu', 'type' => 'fact',
-            'durability' => 8, 'reuse' => 8, 'project_fit' => 8, 'risk' => 8, 'files' => [], 'rules' => [],
+            'durability' => 7, 'reuse' => 7, 'project_fit' => 7, 'risk' => 7, 'files' => [], 'rules' => [],
             'adr' => ['context' => '', 'decision' => '', 'alternatives' => '', 'consequences' => ''],
         ]]]);
 
