@@ -6,6 +6,7 @@ use App\Entity\Project;
 use App\Learn\Learner;
 use App\Learn\SourceKind;
 use App\Llm\LlmUnavailable;
+use App\Proposal\ProposalApplier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -70,12 +71,14 @@ final class LearnCommand
             $io->warning('The source was truncated before extraction.');
         }
         $io->success(\sprintf(
-            '%d learnings extracted: %d dropped (low score), %d already covered, %d already proposed, %d auto-applied (score > 9), %d new proposals to validate in /proposals.',
+            '%d learnings extracted: %d dropped (low score), %d already covered, %d already proposed, %d auto-applied (score %d–%d), %d new proposals to validate in /proposals.',
             $report['extracted'],
             $report['dropped_low_score'],
             $report['covered'],
             $report['already_proposed'],
             $report['auto_applied'],
+            (int) ProposalApplier::AUTO_APPLY_SCORE_THRESHOLD,
+            (int) ProposalApplier::AUTO_APPLY_SCORE_MAX,
             $report['proposed'],
         ));
 

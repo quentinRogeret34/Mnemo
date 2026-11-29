@@ -17,7 +17,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token('proposal-auto-apply') }}">
             <button class="button button--primary" type="submit">
                 <twig:ux:icon name="lucide:check" />
-                {{ 'proposal.auto_apply_button'|trans({count: auto_applicable_count, threshold: auto_apply_threshold}) }}
+                {{ 'proposal.auto_apply_button'|trans({count: auto_applicable_count, threshold: auto_apply_threshold, max: auto_apply_max}) }}
             </button>
         </form>
     {% endif %}

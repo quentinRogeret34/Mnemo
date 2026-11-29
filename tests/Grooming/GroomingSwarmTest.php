@@ -318,11 +318,20 @@ final class GroomingSwarmTest extends WebTestCase
                         'rules' => ['RG-001'],
                     ],
                     [
-                        'lesson' => 'Signal à 9 reste en attente de validation.',
+                        'lesson' => 'Signal à 8 est inclus et auto-validé.',
+                        'type' => 'convention',
+                        'evidence' => 'Débat.',
+                        'reason' => 'Borne basse incluse.',
+                        'score' => 8,
+                        'files' => [],
+                        'rules' => [],
+                    ],
+                    [
+                        'lesson' => 'Signal à 7 reste en attente de validation.',
                         'type' => 'fact',
                         'evidence' => 'Débat.',
-                        'reason' => 'Seuil exact.',
-                        'score' => 9,
+                        'reason' => 'Sous le seuil.',
+                        'score' => 7,
                         'files' => [],
                         'rules' => [],
                     ],
@@ -334,13 +343,19 @@ final class GroomingSwarmTest extends WebTestCase
 
         $this->entityManager->clear();
         $proposals = $this->entityManager->getRepository(Proposal::class)->findBy(['id' => $run->run->getCreatedProposalIds()], ['id' => 'ASC']);
-        self::assertCount(2, $proposals);
+        self::assertCount(3, $proposals);
         self::assertSame(ProposalStatus::Applied, $proposals[0]->getStatus());
         self::assertTrue($proposals[0]->getPayload()['auto_applied'] ?? false);
-        self::assertSame(ProposalStatus::Pending, $proposals[1]->getStatus());
+        self::assertSame(ProposalStatus::Applied, $proposals[1]->getStatus());
+        self::assertTrue($proposals[1]->getPayload()['auto_applied'] ?? false);
+        self::assertSame(ProposalStatus::Pending, $proposals[2]->getStatus());
         self::assertNotNull($this->entityManager->getRepository(Node::class)->findOneBy([
             'type' => NodeType::Memory,
             'label' => 'Toujours journaliser les remises directionnelles.',
+        ]));
+        self::assertNotNull($this->entityManager->getRepository(Node::class)->findOneBy([
+            'type' => NodeType::Memory,
+            'label' => 'Signal à 8 est inclus et auto-validé.',
         ]));
     }
 
@@ -457,7 +472,7 @@ final class GroomingSwarmTest extends WebTestCase
                         'type' => 'decision',
                         'evidence' => 'Consensus du débat multi-tours Produit/Architecte/Critique.',
                         'reason' => 'Assure la traçabilité financière des exceptions direction.',
-                        'score' => 8,
+                        'score' => 7,
                         'files' => ['src/Pricing/DiscountPolicy.php'],
                         'rules' => ['RG-001'],
                     ],

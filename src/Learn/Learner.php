@@ -11,7 +11,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Source to proposals: extraction, scoring, reconciliation.
- * Learnings whose signal exceeds ProposalApplier::AUTO_APPLY_SCORE_THRESHOLD are auto-applied;
+ * Learnings whose signal is between ProposalApplier::AUTO_APPLY_SCORE_THRESHOLD and ProposalApplier::AUTO_APPLY_SCORE_MAX (inclusive) are auto-applied;
  * the rest wait in /proposals for human review.
  */
 final class Learner

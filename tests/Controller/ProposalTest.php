@@ -173,20 +173,21 @@ final class ProposalTest extends WebTestCase
         self::assertSame(ProposalStatus::Pending, $this->entityManager->getRepository(Proposal::class)->findOneBy([])->getStatus());
     }
 
-    public function testBatchAutoApplyValidatesPendingProposalsAboveNine(): void
+    public function testBatchAutoApplyValidatesPendingProposalsBetweenEightAndTen(): void
     {
         $store = self::getContainer()->get(MemoryStore::class);
         $existing = $store->add('Ancienne convention de cache.', MemoryType::Convention, 'manual');
         $existing->addProject($this->project);
         $this->entityManager->flush();
 
-        $this->givenProposal(ProposalKind::Learning, $this->learning('Signal 9.5 auto-validé.', score: 9.5));
+        $this->givenProposal(ProposalKind::Learning, $this->learning('Signal 8.0 auto-validé.', score: 8.0));
         $this->givenProposal(ProposalKind::Learning, [
             'reconciliation' => 'updates',
             'target_id' => $existing->getId(),
             'target_text' => $existing->getLabel(),
         ] + $this->learning('Convention de cache mise à jour.', score: 10.0));
-        $this->givenProposal(ProposalKind::Learning, $this->learning('Signal exactement à 9 reste manuel.', score: 9.0));
+        $this->givenProposal(ProposalKind::Learning, $this->learning('Signal à 7.9 reste manuel.', score: 7.9));
+        $this->givenProposal(ProposalKind::Learning, $this->learning('Signal hors borne 10.1 reste manuel.', score: 10.1));
         $this->givenProposal(ProposalKind::RuleDraft, [
             'title' => 'Règle manuelle',
             'statement' => 'Reste toujours en attente.',
@@ -196,12 +197,12 @@ final class ProposalTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/proposals?project=demo');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.proposal-auto-apply-form button', 'Valider les signaux > 9 (2)');
+        self::assertSelectorTextContains('.proposal-auto-apply-form button', 'Valider les signaux 8–10 (2)');
 
         $this->client->submit($crawler->filter('.proposal-auto-apply-form button')->form());
         self::assertResponseRedirects('/proposals?project=demo');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.flash', '2 propositions (signal > 9) auto-validées.');
+        self::assertSelectorTextContains('.flash', '2 propositions (signal 8–10) auto-validées.');
         self::assertSelectorNotExists('.proposal-auto-apply-form');
 
         $this->entityManager->clear();
@@ -212,8 +213,9 @@ final class ProposalTest extends WebTestCase
         self::assertTrue($proposals[1]->getPayload()['auto_applied'] ?? false);
         self::assertSame(ProposalStatus::Pending, $proposals[2]->getStatus());
         self::assertSame(ProposalStatus::Pending, $proposals[3]->getStatus());
+        self::assertSame(ProposalStatus::Pending, $proposals[4]->getStatus());
 
-        self::assertNotNull($this->entityManager->getRepository(Node::class)->findOneBy(['type' => NodeType::Memory, 'label' => 'Signal 9.5 auto-validé.']));
+        self::assertNotNull($this->entityManager->getRepository(Node::class)->findOneBy(['type' => NodeType::Memory, 'label' => 'Signal 8.0 auto-validé.']));
         self::assertSame('Convention de cache mise à jour.', $this->entityManager->find(Node::class, $existing->getId())?->getLabel());
     }
 
@@ -221,8 +223,8 @@ final class ProposalTest extends WebTestCase
     {
         $otherProject = new Project('other', 'Other project', '/repos/other');
         $this->entityManager->persist($otherProject);
-        $this->entityManager->persist(new Proposal($this->project, ProposalKind::Learning, $this->learning('Demo > 9.', score: 9.5)));
-        $this->entityManager->persist(new Proposal($otherProject, ProposalKind::Learning, $this->learning('Other > 9.', score: 9.8)));
+        $this->entityManager->persist(new Proposal($this->project, ProposalKind::Learning, $this->learning('Demo 8–10.', score: 8.0)));
+        $this->entityManager->persist(new Proposal($otherProject, ProposalKind::Learning, $this->learning('Other 8–10.', score: 9.5)));
 
         $bob = new User('bob@example.com', 'Bob', 'github', 'bob-1');
         $bob->setStatus(UserStatus::Active);

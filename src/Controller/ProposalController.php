@@ -60,6 +60,7 @@ final class ProposalController extends AbstractController
             'all_count' => array_sum($kindCounts),
             'auto_applicable_count' => $this->proposalRepository->countPendingAutoApplicable($projectEntity, $onlyIds),
             'auto_apply_threshold' => (int) ProposalApplier::AUTO_APPLY_SCORE_THRESHOLD,
+            'auto_apply_max' => (int) ProposalApplier::AUTO_APPLY_SCORE_MAX,
             'grooming_run' => $groomingRun,
             'proposals' => new Page(
                 $this->proposalRepository->findPending($projectEntity, $kindEnum, self::PAGE_SIZE, Page::offset($page, self::PAGE_SIZE), $onlyIds),
@@ -109,10 +110,12 @@ final class ProposalController extends AbstractController
         }
 
         $threshold = (int) ProposalApplier::AUTO_APPLY_SCORE_THRESHOLD;
+        $max = (int) ProposalApplier::AUTO_APPLY_SCORE_MAX;
         if ($applied > 0) {
             $this->addFlash('success', new TranslatableMessage('flash.proposal.auto_applied', [
                 'count' => $applied,
                 'threshold' => $threshold,
+                'max' => $max,
             ]));
         } elseif ($skipped > 0) {
             $this->addFlash('error', new TranslatableMessage('flash.proposal.auto_apply_skipped', [
@@ -121,6 +124,7 @@ final class ProposalController extends AbstractController
         } else {
             $this->addFlash('success', new TranslatableMessage('flash.proposal.auto_apply_none', [
                 'threshold' => $threshold,
+                'max' => $max,
             ]));
         }
 

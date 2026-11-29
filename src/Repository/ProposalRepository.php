@@ -182,11 +182,12 @@ final class ProposalRepository extends ServiceEntityRepository
      */
     private function autoApplicableSql(string $select, ?Project $project, ?array $onlyIds): array
     {
-        $sql = $select." FROM proposal WHERE status = :pending AND kind = :kind AND jsonb_typeof(payload->'score') = 'number' AND (payload->>'score')::double precision > :threshold AND (CAST(:project AS int) IS NULL OR project_id = :project)";
+        $sql = $select." FROM proposal WHERE status = :pending AND kind = :kind AND jsonb_typeof(payload->'score') = 'number' AND (payload->>'score')::double precision >= :threshold AND (payload->>'score')::double precision <= :max_score AND (CAST(:project AS int) IS NULL OR project_id = :project)";
         $params = [
             'pending' => ProposalStatus::Pending->value,
             'kind' => ProposalKind::Learning->value,
             'threshold' => ProposalApplier::AUTO_APPLY_SCORE_THRESHOLD,
+            'max_score' => ProposalApplier::AUTO_APPLY_SCORE_MAX,
             'project' => $project?->getId(),
         ];
         $types = [];

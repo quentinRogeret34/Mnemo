@@ -13,11 +13,12 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * Applies or rejects what a human decided about a proposal by delegating to the matching ProposalHandlerInterface. Flushes.
- * Learning proposals whose signal score strictly exceeds AUTO_APPLY_SCORE_THRESHOLD can be auto-applied without manual review.
+ * Learning proposals whose signal score falls between AUTO_APPLY_SCORE_THRESHOLD and AUTO_APPLY_SCORE_MAX (inclusive) can be auto-applied without manual review.
  */
 final class ProposalApplier
 {
-    public const AUTO_APPLY_SCORE_THRESHOLD = 9.0;
+    public const AUTO_APPLY_SCORE_THRESHOLD = 8.0;
+    public const AUTO_APPLY_SCORE_MAX = 10.0;
 
     /**
      * @param iterable<ProposalHandlerInterface> $handlers
@@ -36,9 +37,13 @@ final class ProposalApplier
         }
 
         $score = $proposal->getPayload()['score'] ?? null;
+        if (!\is_int($score) && !\is_float($score) && !(\is_string($score) && is_numeric($score))) {
+            return false;
+        }
 
-        return (\is_int($score) || \is_float($score) || (\is_string($score) && is_numeric($score)))
-            && (float) $score > self::AUTO_APPLY_SCORE_THRESHOLD;
+        $numeric = (float) $score;
+
+        return $numeric >= self::AUTO_APPLY_SCORE_THRESHOLD && $numeric <= self::AUTO_APPLY_SCORE_MAX;
     }
 
     /**

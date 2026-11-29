@@ -55,7 +55,7 @@ final class LearnerTest extends KernelTestCase
 
         $proposal = $this->entityManager->getRepository(Proposal::class)->findOneBy([]);
         self::assertSame('new', $proposal->getPayload()['reconciliation']);
-        self::assertSame(8.0, $proposal->getPayload()['score']);
+        self::assertSame(7.0, $proposal->getPayload()['score']);
     }
 
     public function testAppliedNewLearningIsAttachedAndLinkedAsInferred(): void
@@ -173,7 +173,7 @@ final class LearnerTest extends KernelTestCase
         self::assertStringContainsString('Le cache catalogue expire après 10 minutes dans PriceCache.', $this->llmCalls[1]['user']);
     }
 
-    public function testLearningsAboveNineAreAutoAppliedAcrossAllReconciliations(): void
+    public function testLearningsBetweenEightAndTenAreAutoAppliedAcrossAllReconciliations(): void
     {
         $toUpdate = $this->givenMemory('Les remises sont plafonnées à 10 %.');
         $toSupersede = $this->givenMemory('Les sessions expirent après 1 heure.');
@@ -190,10 +190,10 @@ final class LearnerTest extends KernelTestCase
             }
 
             return $this->extraction([
-                $this->candidateAxes('Seuil exact à 9 reste en attente.', 9, 9, 9, 9),
-                $this->candidateAxes('Le catalogue est chargé au démarrage.', 10, 9, 9, 9, files: ['src/domain/catalog.ts']),
-                $this->candidateAxes('Les remises sont plafonnées à 10 % hors VIP.', 10, 10, 9, 9),
-                $this->candidateAxes('Les sessions expirent après 2 heures.', 10, 10, 10, 9, type: 'decision'),
+                $this->candidateAxes('Sous le seuil 8 reste en attente.', 8, 8, 8, 7),
+                $this->candidateAxes('Le catalogue est chargé au démarrage.', 8, 8, 8, 8, files: ['src/domain/catalog.ts']),
+                $this->candidateAxes('Les remises sont plafonnées à 10 % hors VIP.', 9, 9, 8, 8),
+                $this->candidateAxes('Les sessions expirent après 2 heures.', 10, 10, 9, 9, type: 'decision'),
                 $this->candidateAxes('Le mode maintenance ne coupe plus les webhooks.', 10, 10, 10, 10),
             ]);
         });
@@ -213,9 +213,10 @@ final class LearnerTest extends KernelTestCase
         $proposals = $this->entityManager->getRepository(Proposal::class)->findBy([], ['id' => 'ASC']);
         self::assertCount(5, $proposals);
         self::assertSame(ProposalStatus::Pending, $proposals[0]->getStatus());
-        self::assertSame(9.0, $proposals[0]->getPayload()['score']);
+        self::assertSame(7.8, $proposals[0]->getPayload()['score']);
         self::assertArrayNotHasKey('auto_applied', $proposals[0]->getPayload());
 
+        self::assertSame(8.0, $proposals[1]->getPayload()['score']);
         foreach (\array_slice($proposals, 1) as $autoProposal) {
             self::assertSame(ProposalStatus::Applied, $autoProposal->getStatus());
             self::assertTrue($autoProposal->getPayload()['auto_applied'] ?? false);
@@ -271,7 +272,7 @@ final class LearnerTest extends KernelTestCase
      *
      * @return array<string, mixed>
      */
-    private function candidate(string $lesson, int $score = 8, string $type = 'convention', array $files = [], array $adr = []): array
+    private function candidate(string $lesson, int $score = 7, string $type = 'convention', array $files = [], array $adr = []): array
     {
         return $this->candidateAxes($lesson, $score, $score, $score, $score, $type, $files, $adr);
     }
