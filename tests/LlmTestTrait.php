@@ -31,7 +31,7 @@ trait LlmTestTrait
 
             return new JsonMockResponse(['choices' => [['message' => ['role' => 'assistant', 'content' => json_encode($answer($system, $user), \JSON_THROW_ON_ERROR)], 'finish_reason' => 'stop']]]);
         });
-        self::getContainer()->set(LlmSettings::class, new LlmSettings('https://llm.test/v1', 'test-key', 'test-model', 'test-embedding', $client));
+        self::getContainer()->set(LlmSettings::class, new LlmSettings('https://llm.test/v1', 'test-key', 'test-model', 'test-embedding', $client, self::getContainer()->get('event_dispatcher')));
     }
 
     private function forbidLlm(): void

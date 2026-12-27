@@ -27,6 +27,8 @@ final class LlmSettingsTest extends WebTestCase
     private KernelBrowser $client;
     /** @var list<array{url: string, key: string, model: string}> calls received by the LLM server */
     private array $calls = [];
+    /** @var list<mixed> texts the LLM server was asked to embed */
+    private array $embedded = [];
 
     protected function setUp(): void
     {
@@ -53,6 +55,7 @@ final class LlmSettingsTest extends WebTestCase
             ['url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => 'sk-secret', 'model' => 'acme/chat'],
             ['url' => 'https://openrouter.ai/api/v1/embeddings', 'key' => 'sk-secret', 'model' => 'openai/text-embedding-3-small'],
         ], $this->calls);
+        self::assertSame(['test'], $this->embedded);
         self::assertEquals([new ReindexMemories()], $this->queued());
 
         self::assertStringNotContainsString('sk-secret', (string) $this->entityManager->find(Setting::class, LlmSettings::KEY)?->getValue());
@@ -176,17 +179,21 @@ final class LlmSettingsTest extends WebTestCase
     private function configure(string $environmentKey = ''): void
     {
         $http = new MockHttpClient(function (string $method, string $url, array $options): JsonMockResponse {
-            $model = json_decode($options['body'], true)['model'];
+            $body = json_decode($options['body'], true);
+            $model = $body['model'];
             $this->calls[] = ['url' => $url, 'key' => substr(implode('', preg_grep('/^Authorization:/i', $options['headers']) ?: []), \strlen('Authorization: Bearer ')), 'model' => $model];
             if (str_contains($model, 'unknown')) {
                 return new JsonMockResponse(['error' => ['message' => 'No such model', 'code' => 400]], ['http_code' => 400]);
+            }
+            if (str_ends_with($url, '/embeddings')) {
+                $this->embedded[] = $body['input'];
             }
 
             return new JsonMockResponse(str_ends_with($url, '/embeddings')
                 ? ['data' => [['embedding' => [0.1, 0.2, 0.3], 'index' => 0]]]
                 : ['choices' => [['message' => ['role' => 'assistant', 'content' => 'OK'], 'finish_reason' => 'stop']]]);
         });
-        self::getContainer()->set(LlmSettings::class, new LlmSettings('https://openrouter.ai/api/v1', $environmentKey, 'env/chat', 'env/embedding', $http, null, $this->entityManager, self::getContainer()->get(SecretBox::class)));
+        self::getContainer()->set(LlmSettings::class, new LlmSettings('https://openrouter.ai/api/v1', $environmentKey, 'env/chat', 'env/embedding', $http, self::getContainer()->get('event_dispatcher'), $this->entityManager, self::getContainer()->get(SecretBox::class)));
     }
 
     private function storeKey(string $key): void

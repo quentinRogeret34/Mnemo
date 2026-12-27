@@ -64,7 +64,7 @@ class Memory
     #[ORM\Column(type: Types::JSON, options: ['jsonb' => true])]
     private array $history;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(targetEntity: self::class)]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?self $supersededBy = null;
 

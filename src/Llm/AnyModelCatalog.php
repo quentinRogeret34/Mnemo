@@ -22,9 +22,15 @@ final readonly class AnyModelCatalog implements ModelCatalogInterface
     ) {
     }
 
+    /**
+     * An embedding model must not claim to take messages: Symfony AI would turn the text into a MessageBag, which the
+     * servers refuse.
+     */
     public function getModel(string $modelName): Model
     {
-        return new $this->class($modelName, Capability::cases());
+        return new $this->class($modelName, EmbeddingsModel::class === $this->class
+            ? [Capability::INPUT_TEXT, Capability::INPUT_MULTIPLE, Capability::EMBEDDINGS]
+            : Capability::cases());
     }
 
     public function getModels(): array
