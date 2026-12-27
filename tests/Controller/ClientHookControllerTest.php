@@ -170,7 +170,7 @@ final class ClientHookControllerTest extends WebTestCase
 
     public function testLearnStoresWhatIsNewWithItsAgentAndSession(): void
     {
-        $this->scriptLlm(static fn (string $system): array => str_contains($system, 'Tu compares') ? ['verdicts' => []] : ['candidates' => [[
+        $this->scriptLlm(static fn (string $system): array => str_contains($system, 'You compare') ? ['verdicts' => []] : ['candidates' => [[
             'lesson' => 'Le catalogue est chargé une seule fois au démarrage.', 'evidence' => 'vu', 'type' => 'fact', 'personal' => false,
             'durability' => 7, 'reuse' => 7, 'project_fit' => 7, 'risk' => 7, 'files' => ['src/domain/catalog.ts'],
             'adr' => ['context' => '', 'decision' => '', 'alternatives' => '', 'consequences' => ''],

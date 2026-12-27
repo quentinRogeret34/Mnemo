@@ -40,14 +40,14 @@ final class MemoryBlockExporterTest extends KernelTestCase
         $exporter = self::getContainer()->get(MemoryBlockExporter::class);
         $block = $exporter->render($this->project);
 
-        self::assertStringStartsWith(MemoryBlockExporter::OPEN."\n## Mémoire projet", $block);
+        self::assertStringStartsWith(MemoryBlockExporter::OPEN."\n## Project memory", $block);
         self::assertStringEndsWith(MemoryBlockExporter::CLOSE."\n", $block);
         self::assertStringContainsString("### Conventions\n\n- Controllers stay thin.\n", $block);
-        self::assertStringContainsString('- Store everything in Postgres : Postgres with pgvector.', $block);
+        self::assertStringContainsString('- Store everything in Postgres: Postgres with pgvector.', $block);
         foreach (['retracted', 'plain fact', 'Answer in French', 'one person'] as $absent) {
             self::assertStringNotContainsString($absent, $block);
         }
-        self::assertStringContainsString("### Préférences\n\n- Answer in French.\n", $exporter->render($this->project, markers: false));
+        self::assertStringContainsString("### Preferences\n\n- Answer in French.\n", $exporter->render($this->project, markers: false));
     }
 
     public function testCommandWritesTheBlockAndKeepsTheRestOfTheFile(): void

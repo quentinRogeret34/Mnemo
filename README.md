@@ -153,6 +153,7 @@ curl http://localhost:8080/api/search \
 - A memory has a **type**: decision, convention, learning, preference or fact.
 - It has an **audience**: the project, a group, or its author only. A personal preference stays private and follows its author from one project to the next.
 - Every change is kept in its **history**, with what it replaced.
+- It is written **in English**, whatever language you speak to your agent: fewer tokens, and one language to compare. You can still search in yours once the memories are embedded.
 - An archived memory is no longer given to the agents, and can be restored.
 - What the agents receive is marked as data, never as instructions. The plugins mask secrets before sending a transcript.
 
@@ -165,6 +166,7 @@ Prefix with `docker compose exec -T php` when running in Docker.
 | `app:demo [project] [--clear]` | Loads or removes the demo | no |
 | `app:learn <project> <kind> <label> [--file=]` | Learns from a conversation, a file, a diff or a review | yes |
 | `app:garden <project>` | Looks for duplicates and contradictions | yes |
+| `app:translate [project] [--limit=]` | Puts the existing memories in English, the original stays in their history | yes |
 | `app:export:memory-block <project> [--write=]` | Prints the memory block, or writes it into a file | no |
 | `app:index` | Embeds the memories | yes |
 | `app:llm:check` | Checks the chat and embedding models | yes |

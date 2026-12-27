@@ -36,7 +36,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-PLUGIN_VERSION = "2.0.0"
+PLUGIN_VERSION = "2.0.1"
 READ_TIMEOUT = 5
 PROMPT_TIMEOUT = 5
 LEARN_TIMEOUT = 300
@@ -257,7 +257,7 @@ IMPORTANT : dans ta PREMIÈRE réponse, affiche cette ligne de statut telle quel
 2. **Enregistrer les apprentissages au fil de l'eau** (sans attendre que l'utilisateur le demande) :
    - Après chaque tâche, décision, piège résolu ou convention durable, appelle `add_memory` avec `projects: ["{project}"]`, `agent: "antigravity"`, `files`: chemins relatifs concernés.
    - `type` : `decision`, `convention`, `task_learning`, `preference` ou `fact`.
-   - Une mémoire = un fait autonome en une ou deux phrases, compréhensible sans la conversation. Jamais de secret. Vise 1 à 3 mémoires par échange substantiel ; rien pour une simple question ou un fait déjà connu.
+   - Une mémoire = un fait autonome, écrit en anglais quelle que soit la langue de l'échange, en une ou deux phrases courtes, compréhensible sans la conversation. Jamais de secret. Vise 1 à 3 mémoires par échange substantiel ; rien pour une simple question ou un fait déjà connu.
 
 {body.get("context") or ""}""")
 

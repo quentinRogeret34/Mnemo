@@ -37,7 +37,7 @@ final class Chat
         $result = $this->settings->chatPlatform()->invoke(
             $model ?? $this->settings->chatModel($project),
             new MessageBag(
-                Message::forSystem($system."\n\nRéponds uniquement par un objet JSON conforme au schéma demandé, sans texte autour."),
+                Message::forSystem($system."\n\nAnswer only with a JSON object that follows the requested schema, without any text around it."),
                 Message::ofUser($user),
             ),
             [

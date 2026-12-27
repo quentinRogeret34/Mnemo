@@ -265,6 +265,7 @@ memory:
             restored: Restored
             retracted: Retracted
             superseded: Superseded
+            translate: Translated
             update: Edited
         files: Files
         history: History
@@ -308,8 +309,8 @@ memory:
         count: '{count, plural, one {# memory} other {# memories}}'
         empty: 'No memory yet'
         empty_text: 'Connect your agent: its decisions and your conventions will land here.'
+        files: '{count, plural, one {# file} other {# files}}'
         filters: 'Memory filters'
-        more_files: '+ {count}'
         no_archived: 'No archived memory.'
         no_match: 'No memory matches.'
         project: Project

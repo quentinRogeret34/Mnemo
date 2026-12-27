@@ -168,7 +168,7 @@ final class LearnerTest extends KernelTestCase
         $this->llmCalls = [];
         $this->learn();
         self::assertStringContainsString('<team_calibration>', $this->llmCalls[0]['user']);
-        self::assertStringContainsString('Rejeté (too_obvious) : Ne pas oublier de lancer phpunit.', $this->llmCalls[0]['user']);
+        self::assertStringContainsString('Rejected (too_obvious): Ne pas oublier de lancer phpunit.', $this->llmCalls[0]['user']);
         self::assertStringContainsString('Le cache catalogue expire après 10 minutes dans PriceCache.', $this->llmCalls[0]['user']);
     }
 
@@ -188,7 +188,7 @@ final class LearnerTest extends KernelTestCase
      */
     private function answer(string $system, array $candidates, array $verdicts): array
     {
-        return str_contains($system, 'Tu compares')
+        return str_contains($system, 'You compare')
             ? ['verdicts' => array_map(static fn (int $index, array $verdict): array => ['index' => $index, 'verdict' => $verdict[0], 'target_id' => $verdict[1]->getId(), 'reason' => 'Raison.'], array_keys($verdicts), $verdicts)]
             : $this->extraction($candidates);
     }

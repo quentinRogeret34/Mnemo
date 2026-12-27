@@ -36,7 +36,7 @@ final class WriteTools
     }
 
     /**
-     * @param string       $text       one short, self-contained fact, decision, convention or learning
+     * @param string       $text       one self-contained fact, decision, convention or learning, in English whatever the language of the user, in one or two short sentences; code, paths and quoted words stay as they are
      * @param string       $type       kind of memory
      * @param list<string> $projects   slug, git remote or absolute directory of each project the memory is about; an unknown one is created
      * @param list<string> $files      paths, relative to the repository root, of the files the memory is about
@@ -76,7 +76,7 @@ final class WriteTools
 
     /**
      * @param int               $id    memory id
-     * @param string|null       $text  the new text; the previous one stays in the history
+     * @param string|null       $text  the new text, in English; the previous one stays in the history
      * @param string|null       $type  the new kind of memory
      * @param list<string>|null $files the paths the memory is about, replacing the previous ones
      *

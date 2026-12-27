@@ -3,16 +3,13 @@
     {% for memory in memories %}
         <li class="memory-row{{ memory.status != 'active' ? ' is-archived' }}">
             {{ include('memory/_type.html.twig', {type: memory.type}, with_context: false) }}
-            <div class="memory-row__main">
-                <a class="memory-row__text" href="{{ path('memory_show', {id: memory.id}) }}">{{ memory.text }}</a>
-                <div class="memory-row__meta">
-                    {% if memory.status != 'active' %}<span class="tag">{{ ('memory.tag.' ~ memory.status)|trans }}</span>{% endif %}
-                    {% if memory.visibility != 'project' %}<span class="tag">{{ ('memory.tag.' ~ memory.visibility)|trans }}</span>{% endif %}
-                    {% if memory.demo %}<span class="tag">{{ 'common.demo'|trans }}</span>{% endif %}
-                    {% for item in memory.projects %}{% if not project or item.slug != project.slug %}<span>{{ item.name }}</span>{% endif %}{% else %}<span>{{ 'memory.index.unattached'|trans }}</span>{% endfor %}
-                    {% if memory.files is not empty %}<span><code>{{ memory.files|first }}</code>{% if memory.files|length > 1 %} {{ 'memory.index.more_files'|trans({count: memory.files|length - 1}) }}{% endif %}</span>{% endif %}
-                    {% if memory.agent %}<span>{{ memory.agent }}</span>{% endif %}
-                </div>
+            <a class="memory-row__text" href="{{ path('memory_show', {id: memory.id}) }}">{{ memory.text }}</a>
+            <div class="memory-row__meta">
+                {% if memory.status != 'active' %}<span class="tag">{{ ('memory.tag.' ~ memory.status)|trans }}</span>{% endif %}
+                {% if memory.visibility != 'project' %}<span class="tag">{{ ('memory.tag.' ~ memory.visibility)|trans }}</span>{% endif %}
+                {% if memory.demo %}<span class="tag">{{ 'common.demo'|trans }}</span>{% endif %}
+                {% for item in memory.projects %}{% if not project or item.slug != project.slug %}<span>{{ item.name }}</span>{% endif %}{% else %}<span>{{ 'memory.index.unattached'|trans }}</span>{% endfor %}
+                {% if memory.files is not empty %}<span class="memory-row__files" title="{{ memory.files|join('\n') }}">{{ 'memory.index.files'|trans({count: memory.files|length}) }}</span>{% endif %}
             </div>
             <time class="memory-row__date" datetime="{{ memory.updated_at }}">{{ memory.updated_at|format_date('medium') }}</time>
         </li>

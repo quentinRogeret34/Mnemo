@@ -12,10 +12,10 @@ enum SourceKind: string
     public function describe(): string
     {
         return match ($this) {
-            self::Conversation => 'une conversation entre un développeur et un agent IA',
-            self::File => 'un fichier du projet',
-            self::Diff => 'un diff de code (commits ou branche)',
-            self::Review => 'une revue de code (merge request, pull request, commentaires)',
+            self::Conversation => 'a conversation between a developer and a coding agent',
+            self::File => 'a file of the project',
+            self::Diff => 'a code diff (commits or a branch)',
+            self::Review => 'a code review (merge request, pull request, comments)',
         };
     }
 }

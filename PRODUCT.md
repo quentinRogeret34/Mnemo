@@ -29,7 +29,7 @@ A memory in the manner of Mem0, open source and made for code: attached to a git
 - A memory: a text of 1,000 characters at most, a type (decision, convention, learning, preference, fact), files, an agent, a session, an audience, a history.
 - Learning applies what is new by itself. Only what contradicts a memory without certainty waits for a human.
 - Any server with the OpenAI API, for chat and for embeddings.
-- English and French, kept in sync. Light and dark. WCAG 2.1 AA.
+- Memories are written in English, whatever the language of the user. The interface is in English and French, kept in sync. Light and dark. WCAG 2.1 AA.
 - Undecided: a generic memory for any application, beyond coding agents.
 
 ## Brand Commitments

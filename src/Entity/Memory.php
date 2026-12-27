@@ -59,7 +59,7 @@ class Memory
     private array $files = [];
 
     /**
-     * @var list<array{event: string, text: string, at: string, previous?: string, replacement?: string}>
+     * @var list<array{event: string, text: string, at: string, previous?: string, replacement?: string, record?: array<string, string>}>
      */
     #[ORM\Column(type: Types::JSON, options: ['jsonb' => true])]
     private array $history;
@@ -128,6 +128,22 @@ class Memory
         $this->type = $type;
         $this->record('UPDATE', ['previous' => $previous]);
         $this->touch();
+    }
+
+    /**
+     * Says the same thing in another language: the memory keeps its date, and the original stays in the history.
+     *
+     * @param array<string, string> $record translated fields of the decision record
+     */
+    public function translate(string $text, array $record): void
+    {
+        $previous = $this->text;
+        $original = $this->getDecisionRecord();
+        $this->text = trim($text);
+        if ([] !== $original) {
+            $this->metadata['adr'] = array_intersect_key($record, $original) + $original;
+        }
+        $this->record('TRANSLATE', ['previous' => $previous] + ([] === $original ? [] : ['record' => $original]));
     }
 
     public function getStatus(): MemoryStatus
@@ -244,7 +260,7 @@ class Memory
     }
 
     /**
-     * @return list<array{event: string, text: string, at: string, previous?: string, replacement?: string}>
+     * @return list<array{event: string, text: string, at: string, previous?: string, replacement?: string, record?: array<string, string>}>
      */
     public function getHistory(): array
     {
@@ -323,7 +339,7 @@ class Memory
     }
 
     /**
-     * @param array{previous?: string, replacement?: string} $details
+     * @param array{previous?: string, replacement?: string, record?: array<string, string>} $details
      */
     private function record(string $event, array $details = []): void
     {

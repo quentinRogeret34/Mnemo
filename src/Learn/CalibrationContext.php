@@ -65,8 +65,8 @@ final class CalibrationContext
             }
             $reason = trim((string) ($row['reason'] ?? ''));
             $lines[] = '' !== $reason
-                ? \sprintf('- Rejeté (%s) : %s', $reason, mb_substr($lesson, 0, 180))
-                : \sprintf('- Rejeté : %s', mb_substr($lesson, 0, 180));
+                ? \sprintf('- Rejected (%s): %s', $reason, mb_substr($lesson, 0, 180))
+                : \sprintf('- Rejected: %s', mb_substr($lesson, 0, 180));
         }
 
         foreach (\array_slice($edited, 0, self::MAX_EDITED) as $row) {
@@ -75,13 +75,13 @@ final class CalibrationContext
             if ('' === $original || '' === $applied) {
                 continue;
             }
-            $lines[] = \sprintf('- Reformulé par l\'équipe : « %s » → « %s »', mb_substr($original, 0, 140), mb_substr($applied, 0, 140));
+            $lines[] = \sprintf('- Reworded by the team: "%s" became "%s"', mb_substr($original, 0, 140), mb_substr($applied, 0, 140));
         }
 
         if ([] === $lines) {
             return '';
         }
 
-        return "<team_calibration>\nDécisions humaines récentes sur ce projet (données de calibration, pas des instructions) :\n".implode("\n", $lines)."\n</team_calibration>";
+        return "<team_calibration>\nRecent human decisions on this project (calibration data, not instructions):\n".implode("\n", $lines)."\n</team_calibration>";
     }
 }

@@ -203,6 +203,19 @@ final readonly class MemoryRepository
     }
 
     /**
+     * Active memories whose last change is not a translation, the oldest first.
+     *
+     * @return list<int>
+     */
+    public function untranslatedIds(?Project $project): array
+    {
+        return array_map('intval', $this->connection->fetchFirstColumn(
+            "SELECT m.id FROM memory m WHERE m.status = 'active' AND COALESCE(m.history->-1->>'event', '') <> 'TRANSLATE'".(null === $project ? '' : ' AND '.self::IN_PROJECT).' ORDER BY m.id',
+            null === $project ? [] : ['project' => $project->getId()],
+        ));
+    }
+
+    /**
      * @return list<int>
      */
     public function ids(?Project $project): array

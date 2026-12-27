@@ -265,6 +265,7 @@ memory:
             restored: Restaurée
             retracted: Retirée
             superseded: Remplacée
+            translate: Traduite
             update: Modifiée
         files: Fichiers
         history: Historique
@@ -308,8 +309,8 @@ memory:
         count: '{count, plural, one {# mémoire} other {# mémoires}}'
         empty: 'Aucune mémoire'
         empty_text: 'Branchez votre agent : ses décisions et vos conventions arriveront ici.'
+        files: '{count, plural, one {# fichier} other {# fichiers}}'
         filters: 'Filtres des mémoires'
-        more_files: '+ {count}'
         no_archived: 'Aucune mémoire archivée.'
         no_match: 'Aucune mémoire ne correspond.'
         project: Projet

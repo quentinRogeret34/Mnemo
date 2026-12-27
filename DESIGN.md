@@ -80,7 +80,7 @@ Radius of 4, 6 or 12px, by size. The grain of the poster stays inside the band.
 
 ## Components
 
-- **Memory row**: type, text, then project, files and agent in small. The whole row opens the memory.
+- **Memory row**: one line of 2.5rem. Type, text cut with an ellipsis, project and number of files, date. The whole row opens the memory, which shows the full text.
 - **Review**: the memories in conflict side by side, the reason, one primary action.
 - **Buttons**: one primary per section. A destructive action is outlined in red and asks for confirmation.
 

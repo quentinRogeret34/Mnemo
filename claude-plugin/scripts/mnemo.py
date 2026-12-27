@@ -152,7 +152,7 @@ IMPORTANT : dans ta PREMIÈRE réponse, affiche cette ligne de statut telle quel
 N'attends pas que l'utilisateur le demande : après chaque tâche, décision ou échange qui apprend quelque chose de durable sur ce projet, enregistre-le toi-même avec l'outil MCP `add_memory` du serveur mnemo, au fil de l'eau et pas seulement en fin de session.
 - Toujours `projects: ["{project}"]` et `agent: "claude-code"` ; `files` : chemins relatifs au dépôt concernés.
 - `type` : `decision`, `convention`, `task_learning` (bug corrigé, piège, solution), `preference` (de l'utilisateur) ou `fact`.
-- Une mémoire = un fait autonome en une ou deux phrases, compréhensible sans la conversation. Jamais de secret.
+- Une mémoire = un fait autonome, écrit en anglais quelle que soit la langue de l'échange, en une ou deux phrases courtes, compréhensible sans la conversation. Jamais de secret.
 - Vise 1 à 3 mémoires par échange substantiel ; rien pour une simple question ou un fait déjà présent ci-dessous.
 - Avant une tâche non triviale ou quand l'utilisateur évoque un travail passé, cherche d'abord avec l'outil `search` (`project: "{project}"`).
 
