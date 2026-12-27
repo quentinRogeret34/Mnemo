@@ -4,6 +4,8 @@ namespace App\Controller;
 
 use App\Entity\Proposal;
 use App\Enum\ProposalKind;
+use App\Garden\DuplicateFinder;
+use App\Llm\LlmUnavailable;
 use App\Pagination\Page;
 use App\Proposal\ProposalApplier;
 use App\Repository\ProposalRepository;
@@ -47,8 +49,6 @@ final class ProposalController extends AbstractController
             'kind_counts' => $kindCounts,
             'all_count' => array_sum($kindCounts),
             'auto_applicable_count' => $this->proposalRepository->countPendingAutoApplicable($projectEntity),
-            'auto_apply_threshold' => (int) ProposalApplier::AUTO_APPLY_SCORE_THRESHOLD,
-            'auto_apply_max' => (int) ProposalApplier::AUTO_APPLY_SCORE_MAX,
             'proposals' => new Page(
                 $this->proposalRepository->findPending($projectEntity, $kindEnum, self::PAGE_SIZE, Page::offset($page, self::PAGE_SIZE)),
                 $this->proposalRepository->countPending($projectEntity, $kindEnum),
@@ -68,20 +68,9 @@ final class ProposalController extends AbstractController
         }
 
         $projectEntity = $this->projectScope->bySlug($project);
-        if (null === $projectEntity && null !== $this->projectScope->slugs()) {
-            throw new AccessDeniedHttpException('Project scope required.');
-        }
-
         $applied = 0;
         $skipped = 0;
         foreach ($this->proposalRepository->findPendingAutoApplicable($projectEntity) as $proposal) {
-            $allowed = null === $proposal->getProject()
-                ? null === $this->projectScope->slugs()
-                : $this->projectScope->allows($proposal->getProject());
-            if (!$allowed) {
-                continue;
-            }
-
             if ($this->applier->autoApply($proposal)) {
                 ++$applied;
             } else {
@@ -89,23 +78,24 @@ final class ProposalController extends AbstractController
             }
         }
 
-        $threshold = (int) ProposalApplier::AUTO_APPLY_SCORE_THRESHOLD;
-        $max = (int) ProposalApplier::AUTO_APPLY_SCORE_MAX;
-        if ($applied > 0) {
-            $this->addFlash('success', new TranslatableMessage('flash.proposal.auto_applied', [
-                'count' => $applied,
-                'threshold' => $threshold,
-                'max' => $max,
-            ]));
-        } elseif ($skipped > 0) {
-            $this->addFlash('error', new TranslatableMessage('flash.proposal.auto_apply_skipped', [
-                'count' => $skipped,
-            ]));
-        } else {
-            $this->addFlash('success', new TranslatableMessage('flash.proposal.auto_apply_none', [
-                'threshold' => $threshold,
-                'max' => $max,
-            ]));
+        $this->addFlash(0 === $skipped ? 'success' : 'error', new TranslatableMessage(0 === $skipped ? 'flash.proposal.auto_applied' : 'flash.proposal.auto_apply_skipped', ['count' => $applied, 'skipped' => $skipped]));
+
+        return $this->back($request);
+    }
+
+    #[Route('/proposals/duplicates', name: 'proposal_duplicates', methods: ['POST'])]
+    public function duplicates(Request $request, DuplicateFinder $duplicateFinder, #[MapQueryParameter] string $project): Response
+    {
+        if (!$this->isCsrfTokenValid('proposal-duplicates', $request->getPayload()->getString('_token'))) {
+            throw new AccessDeniedHttpException('Invalid CSRF token.');
+        }
+        $projectEntity = $this->projectScope->bySlug($project) ?? throw $this->createNotFoundException('Project not found.');
+
+        try {
+            $report = $duplicateFinder->find($projectEntity);
+            $this->addFlash('success', new TranslatableMessage('flash.proposal.duplicates', ['compared' => $report['compared'], 'proposed' => $report['proposed']]));
+        } catch (LlmUnavailable $exception) {
+            $this->addFlash('error', $exception->translatable());
         }
 
         return $this->back($request);
@@ -119,11 +109,6 @@ final class ProposalController extends AbstractController
         $input = array_filter([
             'lesson' => $payload->has('lesson') ? $payload->getString('lesson') : null,
             'keep' => $payload->has('keep') ? $payload->getInt('keep') : null,
-            'title' => $payload->has('title') ? $payload->getString('title') : null,
-            'statement' => $payload->has('statement') ? $payload->getString('statement') : null,
-            'name' => $payload->has('name') ? $payload->getString('name') : null,
-            'description' => $payload->has('description') ? $payload->getString('description') : null,
-            'content' => $payload->has('content') ? $payload->getString('content') : null,
         ], static fn (mixed $value): bool => null !== $value);
 
         try {

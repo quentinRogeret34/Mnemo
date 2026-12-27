@@ -4,30 +4,30 @@ namespace App\Command;
 
 use App\Entity\Project;
 use App\Search\Embedder;
-use App\Search\NodeIndexer;
+use App\Search\MemoryIndexer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[AsCommand(name: 'app:index', description: 'Embed memories, business rules and documents for semantic search')]
+#[AsCommand(name: 'app:index', description: 'Embed the memories for semantic search')]
 final class IndexCommand
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly NodeIndexer $indexer,
+        private readonly MemoryIndexer $indexer,
         private readonly Embedder $embedder,
     ) {
     }
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Argument(description: 'Project slug; every project and the shared nodes when omitted')]
+        #[Argument(description: 'Project slug; every memory when omitted')]
         ?string $project = null,
     ): int {
         if (!$this->embedder->isAvailable()) {
-            $io->error('No API key for the embedding platform (EMBEDDING_PLATFORM). Check with app:llm:check.');
+            $io->error('No API key for the embeddings (LLM_API_KEY). Check with app:llm:check.');
 
             return Command::FAILURE;
         }

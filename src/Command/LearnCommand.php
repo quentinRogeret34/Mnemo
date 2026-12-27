@@ -4,9 +4,9 @@ namespace App\Command;
 
 use App\Entity\Project;
 use App\Learn\Learner;
+use App\Learn\Source;
 use App\Learn\SourceKind;
 use App\Llm\LlmUnavailable;
-use App\Proposal\ProposalApplier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -14,7 +14,7 @@ use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[AsCommand(name: 'app:learn', description: 'Extract durable learnings from a conversation, file, diff or review into proposals to validate')]
+#[AsCommand(name: 'app:learn', description: 'Extract durable learnings from a conversation, file, diff or review into the memory; what contradicts it waits in /proposals')]
 final class LearnCommand
 {
     public function __construct(
@@ -29,7 +29,7 @@ final class LearnCommand
         string $project,
         #[Argument(description: 'Source kind: conversation, file, diff or review')]
         string $kind,
-        #[Argument(description: 'Stable label shown with the proposals, e.g. "main...feature" or a transcript name')]
+        #[Argument(description: 'Stable label shown with the learnings, e.g. "main...feature" or a transcript name')]
         string $label,
         #[Option(description: 'Read the source from this file instead of the standard input')]
         ?string $file = null,
@@ -60,7 +60,7 @@ final class LearnCommand
         }
 
         try {
-            $report = $this->learner->learn($sourceKind, $label, $text, $projectEntity);
+            $report = $this->learner->learn(new Source($sourceKind, $label, $text), $projectEntity);
         } catch (LlmUnavailable $exception) {
             $io->error($exception->getMessage());
 
@@ -71,14 +71,12 @@ final class LearnCommand
             $io->warning('The source was truncated before extraction.');
         }
         $io->success(\sprintf(
-            '%d learnings extracted: %d dropped (low score), %d already covered, %d already proposed, %d auto-applied (score %d–%d), %d new proposals to validate in /proposals.',
+            '%d learnings extracted: %d dropped (low score), %d already covered, %d already proposed, %d stored, %d to review in /proposals.',
             $report['extracted'],
             $report['dropped_low_score'],
             $report['covered'],
             $report['already_proposed'],
             $report['auto_applied'],
-            (int) ProposalApplier::AUTO_APPLY_SCORE_THRESHOLD,
-            (int) ProposalApplier::AUTO_APPLY_SCORE_MAX,
             $report['proposed'],
         ));
 

@@ -8,7 +8,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 /**
  * Strategy contract for applying one or more ProposalKind values.
- * Adding a new ProposalKind only requires adding a tagged implementation — ProposalApplier stays closed to modification.
+ * Adding a new ProposalKind only requires adding a tagged implementation: ProposalApplier stays closed to modification.
  */
 #[AutoconfigureTag('app.proposal_handler')]
 interface ProposalHandlerInterface
@@ -16,7 +16,7 @@ interface ProposalHandlerInterface
     public function supports(ProposalKind $kind): bool;
 
     /**
-     * @param array{lesson?: string, keep?: int, title?: string, statement?: string, name?: string, description?: string, content?: string} $input
+     * @param array{lesson?: string, keep?: int} $input
      */
     public function apply(Proposal $proposal, array $input): ProposalApplyResult;
 }

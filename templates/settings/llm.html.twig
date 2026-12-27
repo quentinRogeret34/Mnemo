@@ -2,40 +2,45 @@
 
 {% block title %}{{ 'nav.llm'|trans }}{% endblock %}
 
-{% block crumbs %}<span class="crumbs__current">{{ 'nav.llm'|trans }}</span>{% endblock %}
+{% block crumbs %}<span class="crumbs__current" aria-current="page">{{ 'nav.llm'|trans }}</span>{% endblock %}
 
 {% block body %}
-    <div class="view-head" data-tone="violet">
-        <h1><twig:ux:icon name="lucide:brain" />{{ 'nav.llm'|trans }}</h1>
-    </div>
+    <div class="page-head"><h1>{{ 'nav.llm'|trans }}</h1></div>
 
-    <dl class="props props--flat">
-        <dt>{{ 'form.llm.api_key'|trans }}</dt>
-        <dd>
-            {% if llm.keySource == 'interface' %}<span class="status status--validated">{{ 'llm.key_interface'|trans }}</span>
-            {% elseif llm.keySource == 'environment' %}<span class="status status--validated">{{ 'llm.key_environment'|trans }}</span> <span class="row__sub">(<span class="mono">OPENROUTER_API_KEY</span>)</span>
-            {% else %}<span class="status">{{ 'connector.key_missing'|trans }}</span> <span class="row__sub">{{ 'llm.key_missing_help'|trans }}</span>{% endif %}
-        </dd>
-        <dt>Chat</dt><dd><span class="mono">{{ llm.chatModel }}</span></dd>
-        <dt>Embeddings</dt><dd><span class="mono">{{ llm.embeddingModel }}</span></dd>
-    </dl>
-
-    {{ form_start(form, {attr: {class: 'form-stack', novalidate: 'novalidate'}}) }}
-        <fieldset>
-            <legend>{{ 'llm.key'|trans }}</legend>
-            {{ form_errors(form) }}
-            {{ form_row(form.apiKey) }}
-            {% if llm.keySource == 'interface' %}{{ form_row(form.removeKey) }}{% else %}{% do form.removeKey.setRendered %}{% endif %}
-        </fieldset>
-        <fieldset>
-            <legend>{{ 'llm.models'|trans }}</legend>
-            {{ form_row(form.chatModel) }}
-            {{ form_row(form.embeddingModel) }}
-            {{ form_row(form.favoriteModels) }}
-            <div class="upload__actions">
-                <button class="button button--primary" type="submit">{{ 'common.save'|trans }}</button>
-                <span>{{ 'llm.save_help'|trans }}</span>
+    {{ form_start(form, {attr: {class: 'settings', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        <section class="settings__section" aria-labelledby="server-title">
+            <div class="settings__intro">
+                <h2 id="server-title">{{ 'llm.server'|trans }}</h2>
+                <p class="muted">{{ 'llm.server_text'|trans }}</p>
             </div>
-        </fieldset>
+            <div class="form-stack">
+                {{ form_row(form.baseUrl) }}
+                <div>
+                    {{ form_row(form.apiKey) }}
+                    <p class="help-text">{{ ('llm.key_source.' ~ (llm.keySource ?? 'none'))|trans }}</p>
+                </div>
+                {% if llm.keySource == 'interface' %}
+                    <label class="check">{{ form_widget(form.removeKey) }}{{ form.removeKey.vars.label|trans }}</label>
+                {% else %}
+                    {% do form.removeKey.setRendered %}
+                {% endif %}
+            </div>
+        </section>
+        <section class="settings__section" aria-labelledby="models-title">
+            <div class="settings__intro">
+                <h2 id="models-title">{{ 'llm.models'|trans }}</h2>
+                <p class="muted">{{ 'llm.models_text'|trans }}</p>
+            </div>
+            <div class="form-stack">
+                {{ form_row(form.chatModel) }}
+                {{ form_row(form.embeddingModel) }}
+                {{ form_row(form.favoriteModels) }}
+                <div class="form-actions">
+                    <button class="button button--primary" type="submit">{{ 'common.save'|trans }}</button>
+                    <span class="muted">{{ 'llm.save_help'|trans }}</span>
+                </div>
+            </div>
+        </section>
     {{ form_end(form) }}
 {% endblock %}

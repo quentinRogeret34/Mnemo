@@ -1,10 +1,8 @@
 {% if providers is not empty %}
-    <div class="auth-providers">
+    <div class="auth__providers">
         {% for key, label in providers %}
-            <a class="button login__provider" href="{{ path('oauth_connect', {provider: key}) }}">
-                {{ include('_brand_logo.html.twig', {brand: key, class: 'auth-brand-icon'}) }}
-                {{- 'login.continue_with'|trans({provider: label}) -}}
-            </a>
+            <a class="button" href="{{ path('oauth_connect', {provider: key}) }}">{{ ux_icon('simple-icons:' ~ key) }}{{ 'login.continue_with'|trans({provider: label}) }}</a>
         {% endfor %}
     </div>
+    <div class="auth__or">{{ 'login.or'|trans }}</div>
 {% endif %}

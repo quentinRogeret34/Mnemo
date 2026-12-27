@@ -3,18 +3,12 @@
 namespace App\Tests\Security;
 
 use App\Entity\ApiKey;
-use App\Entity\Connector;
-use App\Entity\Edge;
-use App\Entity\Node;
+use App\Entity\Memory;
 use App\Entity\Project;
 use App\Entity\User;
 use App\Entity\UserGroup;
-use App\Enum\Confidence;
-use App\Enum\ConnectorMode;
-use App\Enum\EdgeOrigin;
-use App\Enum\NodeType;
+use App\Enum\MemoryType;
 use App\Enum\UserStatus;
-use App\Security\SafeUrl;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -30,7 +24,7 @@ final class AccessTest extends WebTestCase
         $_SERVER['APP_ACCESS_ROLE'] = $_ENV['APP_ACCESS_ROLE'] = 'ROLE_USER';
         $this->client = self::createClient();
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $this->entityManager->getConnection()->executeStatement('TRUNCATE project, node, edge, folder, api_key, connector, app_user, user_group RESTART IDENTITY CASCADE');
+        $this->entityManager->getConnection()->executeStatement('TRUNCATE project, memory, api_key, app_user, user_group RESTART IDENTITY CASCADE');
         foreach (['demo', 'other'] as $slug) {
             $this->entityManager->persist(new Project($slug, ucfirst($slug), '/repos/'.$slug));
         }
@@ -49,8 +43,6 @@ final class AccessTest extends WebTestCase
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
         self::assertSelectorExists('input[name="_password"]');
-        $this->client->request('GET', '/oauth/github/check/connector?code=abc&state=abc');
-        self::assertResponseRedirects('/login');
 
         $this->client->loginUser(new InMemoryUser('admin', '', ['ROLE_USER', 'ROLE_SUPER_ADMIN']));
         $this->client->request('GET', '/dashboard');
@@ -72,12 +64,12 @@ final class AccessTest extends WebTestCase
 
         $this->client->request('GET', '/api/context?cwd=/repos/demo', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
         self::assertResponseIsSuccessful();
-        self::assertSame('demo', json_decode($this->client->getResponse()->getContent(), true)['project']);
+        self::assertSame('demo', json_decode((string) $this->client->getResponse()->getContent(), true)['project']);
 
         $this->client->request('GET', '/api/context?cwd=/repos/other', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
-        self::assertNull(json_decode($this->client->getResponse()->getContent(), true)['project']);
+        self::assertNull(json_decode((string) $this->client->getResponse()->getContent(), true)['project']);
         $this->client->request('GET', '/api/context?cwd=/repos/new&repository=github.com/acme/new', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
-        self::assertNull(json_decode($this->client->getResponse()->getContent(), true)['project']);
+        self::assertNull(json_decode((string) $this->client->getResponse()->getContent(), true)['project']);
         self::assertSame(2, $this->entityManager->getRepository(Project::class)->count([]));
 
         $this->client->request('GET', '/api/context?cwd=/repos/demo', server: ['HTTP_AUTHORIZATION' => 'Bearer gk_wrong']);
@@ -109,7 +101,7 @@ final class AccessTest extends WebTestCase
         $this->client->submit($form);
         self::assertResponseRedirects('/settings/keys');
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.keys-table tbody tr', 'Demo, Other');
+        self::assertSelectorTextContains('table tbody tr', 'Demo, Other');
 
         $this->client->restart();
         $this->client->request('GET', '/api/context?cwd=/repos/other', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
@@ -124,7 +116,7 @@ final class AccessTest extends WebTestCase
         $this->client->submit($form);
         self::assertResponseRedirects('/settings/keys');
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.keys-table tbody tr', 'Tous les projets');
+        self::assertSelectorTextContains('table tbody tr', 'Tous les projets');
 
         $this->client->restart();
         $this->client->request('GET', '/api/context?cwd=/repos/third', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
@@ -137,7 +129,7 @@ final class AccessTest extends WebTestCase
         $this->client->submit($form);
         self::assertResponseRedirects('/settings/keys');
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.keys-table tbody tr', 'Other');
+        self::assertSelectorTextContains('table tbody tr', 'Other');
 
         $this->client->restart();
         $this->client->request('GET', '/api/context?cwd=/repos/demo', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
@@ -179,26 +171,6 @@ final class AccessTest extends WebTestCase
         self::assertSame(['demo'], $this->entityManager->find(ApiKey::class, $bobKeyId)->getProjects()->map(static fn (Project $p): string => $p->getSlug())->getValues());
     }
 
-    public function testAUserLimitedToSomeProjectsReachesNoConnector(): void
-    {
-        $connector = new Connector();
-        $connector->setName('Forge');
-        $connector->setMode(ConnectorMode::GitHub);
-        $connector->setEndpoint('https://api.github.com');
-        $connector->setArguments(['repository' => 'acme/shop']);
-        $connector->setProject($this->entityManager->getRepository(Project::class)->findOneBy(['slug' => 'other']));
-        $this->entityManager->persist($connector);
-        $bob = $this->member('bob', 'demo');
-        $this->entityManager->clear();
-        $this->client->loginUser($this->entityManager->find(User::class, $bob->getId()));
-        $id = $connector->getId();
-
-        foreach ([['POST', '/connectors/'.$id.'/authorize'], ['POST', '/connectors/'.$id.'/authorize/revoke'], ['GET', '/connectors/authorize/check']] as [$method, $url]) {
-            $this->client->request($method, $url);
-            self::assertResponseStatusCodeSame(403, $url);
-        }
-    }
-
     public function testTheKeysOfADisabledUserStopWorking(): void
     {
         $bob = $this->member('bob', 'demo');
@@ -227,64 +199,35 @@ final class AccessTest extends WebTestCase
         self::assertTrue($this->entityManager->find(ApiKey::class, $key->getId())->isRevoked());
     }
 
-    public function testScopedUserCannotLeakOrDeleteSharedMemoryFromOtherProject(): void
+    public function testAMemberSeesASharedMemoryWithoutTheProjectsOutOfReachAndCannotRemoveIt(): void
     {
-        $demo = $this->entityManager->getRepository(Project::class)->findOneBy(['slug' => 'demo']);
-        $other = $this->entityManager->getRepository(Project::class)->findOneBy(['slug' => 'other']);
-        $secretFile = new Node($other, NodeType::CodeFile, 'src/secret.ts', 'secret.ts', 'src/secret.ts');
-        $shared = new Node(null, NodeType::Memory, 'mem-shared', 'Convention partagée entre deux projets.', metadata: ['type' => 'convention', 'source' => 'manual']);
-        $shared->addProject($demo);
-        $shared->addProject($other);
-        $this->entityManager->persist($secretFile);
+        $shared = new Memory('Convention partagée entre deux projets.', MemoryType::Convention, 'manual');
+        foreach (['demo', 'other'] as $slug) {
+            $shared->addProject($this->entityManager->getRepository(Project::class)->findOneBy(['slug' => $slug]));
+        }
         $this->entityManager->persist($shared);
-        $this->entityManager->persist(new Edge($shared, $secretFile, 'about', Confidence::Extracted, EdgeOrigin::Human));
         $this->entityManager->flush();
-
         $bob = $this->member('bob', 'demo');
         $this->entityManager->clear();
         $this->client->loginUser($this->entityManager->find(User::class, $bob->getId()));
+        $page = '/memories/'.$shared->getId();
 
-        $this->client->request('GET', '/memories/'.$shared->getId());
+        $crawler = $this->client->request('GET', $page);
         self::assertResponseIsSuccessful();
-        $html = (string) $this->client->getResponse()->getContent();
-        self::assertStringNotContainsString('src/secret.ts', $html);
+        self::assertStringNotContainsString('Other', $crawler->filter('.content')->text());
         self::assertSame('nosniff', $this->client->getResponse()->headers->get('X-Content-Type-Options'));
         self::assertSame('SAMEORIGIN', $this->client->getResponse()->headers->get('X-Frame-Options'));
+        self::assertCount(0, $crawler->filter('form[action="'.$page.'/delete"], form[action="'.$page.'/archive"]'));
 
         $this->client->request('GET', '/memories/graph/data?project=demo');
-        $graph = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
-        $labels = array_column($graph['nodes'], 'label');
-        self::assertNotContains('Other', $labels);
-        self::assertNotContains('src/secret.ts', $labels);
+        self::assertNotContains('Other', array_column(json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR)['nodes'], 'label'));
 
-        $csrf = $this->client->request('GET', '/memories/'.$shared->getId())->filter('form[action="/memories/'.$shared->getId().'/delete"] input[name="_token"]')->attr('value');
-        $this->client->request('POST', '/memories/'.$shared->getId().'/delete', ['_token' => $csrf]);
-        self::assertResponseStatusCodeSame(403);
-        $this->entityManager->clear();
-        self::assertNotNull($this->entityManager->find(Node::class, $shared->getId()));
-    }
-
-    public function testSafeUrlBlocksPrivateAndNonHttpsTargets(): void
-    {
-        foreach ([
-            'http://example.com/mcp',
-            'https://localhost/mcp',
-            'https://127.0.0.1/mcp',
-            'https://169.254.169.254/latest/meta-data/',
-            'https://10.0.0.1/mcp',
-            'https://service.internal/mcp',
-        ] as $url) {
-            try {
-                SafeUrl::requireHttps($url);
-                self::fail('Expected SafeUrl::requireHttps() to reject '.$url);
-            } catch (\RuntimeException) {
-                $this->addToAssertionCount(1);
-            }
+        foreach (['delete', 'archive'] as $action) {
+            $this->client->request('POST', $page.'/'.$action, ['_token' => 'forged']);
+            self::assertResponseStatusCodeSame(403, $action);
         }
-
-        self::assertNull(SafeUrl::http('javascript:alert(1)'));
-        self::assertNull(SafeUrl::http('data:text/html,<script>alert(1)</script>'));
-        self::assertSame('https://github.com/acme/shop', SafeUrl::http('https://github.com/acme/shop'));
+        $this->entityManager->clear();
+        self::assertTrue($this->entityManager->find(Memory::class, $shared->getId())?->isActive());
     }
 
     private function member(string $name, string $slug): User

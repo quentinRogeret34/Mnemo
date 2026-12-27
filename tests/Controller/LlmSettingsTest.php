@@ -2,117 +2,114 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Node;
 use App\Entity\Project;
 use App\Entity\Setting;
 use App\Entity\User;
-use App\Enum\MemoryType;
-use App\Enum\NodeType;
 use App\Enum\UserStatus;
 use App\Llm\LlmSettings;
 use App\Llm\ModelDirectory;
-use App\Memory\MemoryStore;
-use App\Message\ReindexNodes;
-use App\MessageHandler\ReindexNodesHandler;
+use App\Message\ReindexMemories;
+use App\MessageHandler\ReindexMemoriesHandler;
 use App\Security\SecretBox;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Tests\DatabaseTestTrait;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
-use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
 final class LlmSettingsTest extends WebTestCase
 {
+    use DatabaseTestTrait;
+
     private KernelBrowser $client;
-    private EntityManagerInterface $entityManager;
-    /** @var list<array{key: string, model: string, kind: string}> calls received by OpenRouter */
+    /** @var list<array{url: string, key: string, model: string}> calls received by the LLM server */
     private array $calls = [];
 
     protected function setUp(): void
     {
         $this->client = self::createClient();
         $this->client->disableReboot();
-        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $this->entityManager->getConnection()->executeStatement('TRUNCATE project, node, edge, folder, setting RESTART IDENTITY CASCADE');
-
-        // OpenRouter itself is the only thing replaced: the key and the models go through the real platform.
-        $http = new MockHttpClient(function (string $method, string $url, array $options): JsonMockResponse {
-            $model = json_decode($options['body'], true)['model'];
-            $kind = str_ends_with($url, '/embeddings') ? 'embeddings' : 'chat';
-            $this->calls[] = ['key' => substr(implode('', preg_grep('/^Authorization:/i', $options['headers'])), \strlen('Authorization: Bearer ')), 'model' => $model, 'kind' => $kind];
-            if (str_contains($model, 'unknown')) {
-                return new JsonMockResponse(['error' => ['message' => 'No such model', 'code' => 400]], ['http_code' => 400]);
-            }
-
-            return new JsonMockResponse('embeddings' === $kind
-                ? ['data' => [['embedding' => [0.1, 0.2, 0.3], 'index' => 0]]]
-                : ['choices' => [['message' => ['role' => 'assistant', 'content' => 'OK'], 'finish_reason' => 'stop']]]);
-        });
-        self::getContainer()->set(LlmSettings::class, new LlmSettings(
-            new ServiceLocator(['openrouter' => static fn (): never => throw new \LogicException('No key in the environment here.')]),
-            'openrouter', 'env/chat', 'openrouter', 'mistralai/mistral-embed-2312', '',
-            $this->entityManager, self::getContainer()->get(SecretBox::class), $http,
-        ));
+        $this->emptyDatabase();
     }
 
     public function testTheKeyAndTheModelsOfTheInstanceAreSetFromTheInterface(): void
     {
+        $this->configure();
         $crawler = $this->client->request('GET', '/settings/llm');
-        self::assertStringContainsString('absente', $crawler->filter('.props')->text());
+        self::assertStringContainsString('Aucune clé.', $crawler->filter('.settings')->text());
 
-        $this->client->submit($crawler->selectButton('Enregistrer')->form(['llm_settings[apiKey]' => 'sk-or-secret', 'llm_settings[chatModel]' => 'acme/unknown-chat']));
+        $crawler = $this->client->submit($crawler->selectButton('Enregistrer')->form(['llm_settings[apiKey]' => 'sk-secret', 'llm_settings[chatModel]' => 'acme/unknown-chat']));
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('OpenRouter a refusé le modèle de chat avec cette clé', $this->client->getCrawler()->filter('form')->text());
+        self::assertStringContainsString('Le serveur a refusé le modèle de chat avec cette clé', $crawler->filter('.settings')->text());
         self::assertNull($this->entityManager->find(Setting::class, LlmSettings::KEY));
 
-        $crawler = $this->client->request('GET', '/settings/llm');
         $this->calls = [];
-        $this->client->submit($crawler->selectButton('Enregistrer')->form(['llm_settings[apiKey]' => 'sk-or-secret', 'llm_settings[chatModel]' => 'acme/chat', 'llm_settings[embeddingModel]' => 'openai/text-embedding-3-small']));
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['llm_settings[apiKey]' => 'sk-secret', 'llm_settings[chatModel]' => 'acme/chat', 'llm_settings[embeddingModel]' => 'openai/text-embedding-3-small']));
         self::assertResponseRedirects('/settings/llm');
-        self::assertSame([['key' => 'sk-or-secret', 'model' => 'acme/chat', 'kind' => 'chat'], ['key' => 'sk-or-secret', 'model' => 'openai/text-embedding-3-small', 'kind' => 'embeddings']], $this->calls);
-        self::assertEquals([new ReindexNodes()], $this->queued(ReindexNodes::class));
+        self::assertSame([
+            ['url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => 'sk-secret', 'model' => 'acme/chat'],
+            ['url' => 'https://openrouter.ai/api/v1/embeddings', 'key' => 'sk-secret', 'model' => 'openai/text-embedding-3-small'],
+        ], $this->calls);
+        self::assertEquals([new ReindexMemories()], $this->queued());
 
-        $stored = $this->entityManager->find(Setting::class, LlmSettings::KEY)->getValue();
-        self::assertStringNotContainsString('sk-or-secret', $stored);
+        self::assertStringNotContainsString('sk-secret', (string) $this->entityManager->find(Setting::class, LlmSettings::KEY)?->getValue());
         $crawler = $this->client->followRedirect();
-        self::assertStringNotContainsString('sk-or-secret', $this->client->getResponse()->getContent());
-        self::assertStringContainsString('enregistrée ici', $crawler->filter('.props')->text());
+        self::assertStringNotContainsString('sk-secret', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('Une clé est enregistrée ici, chiffrée.', $crawler->filter('.settings')->text());
         $settings = self::getContainer()->get(LlmSettings::class);
-        self::assertSame(['acme/chat', 'openai/text-embedding-3-small', true], [$settings->chatModel(), $settings->embeddingModel(), $settings->isConfigured('openrouter')]);
+        self::assertSame(['acme/chat', 'openai/text-embedding-3-small', 'sk-secret'], [$settings->chatModel(), $settings->embeddingModel(), $settings->apiKey()]);
 
-        // An empty key keeps the stored one; empty models fall back to those of the server.
+        // An empty key keeps the stored one; empty models fall back to those of the environment.
         $this->client->submit($crawler->selectButton('Enregistrer')->form(['llm_settings[chatModel]' => '', 'llm_settings[embeddingModel]' => 'openai/text-embedding-3-small']));
         self::assertResponseRedirects('/settings/llm');
-        self::assertSame(['env/chat', 'openai/text-embedding-3-small', true], [$settings->chatModel(), $settings->embeddingModel(), $settings->isConfigured('openrouter')]);
+        self::assertSame(['env/chat', 'openai/text-embedding-3-small', 'sk-secret'], [$settings->chatModel(), $settings->embeddingModel(), $settings->apiKey()]);
         // The transport is emptied between requests: the same embedding model asks for no new indexing.
-        self::assertCount(0, $this->queued(ReindexNodes::class));
+        self::assertSame([], $this->queued());
 
-        $crawler = $this->client->followRedirect();
-        $form = $crawler->selectButton('Enregistrer')->form();
+        $form = $this->client->followRedirect()->selectButton('Enregistrer')->form();
         $form['llm_settings[removeKey]']->tick();
         $this->client->submit($form);
-        self::assertFalse($settings->isConfigured('openrouter'));
+        self::assertFalse($settings->isConfigured());
     }
 
-    public function testTheModelFieldsOfferTheFavouritesAndTheChatModelsThatCallTools(): void
+    public function testAnyOpenAiCompatibleServerIsAcceptedAndNeverReceivesTheKeyOfAnother(): void
     {
+        $this->configure('sk-environment');
+        $settings = self::getContainer()->get(LlmSettings::class);
+        $this->storeKey('sk-openrouter');
+
+        $crawler = $this->client->request('GET', '/settings/llm');
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['llm_settings[baseUrl]' => 'http://localhost:11434/v1/', 'llm_settings[chatModel]' => 'qwen3', 'llm_settings[embeddingModel]' => 'nomic-embed-text']));
+
+        self::assertResponseRedirects('/settings/llm');
+        self::assertSame([
+            ['url' => 'http://localhost:11434/v1/chat/completions', 'key' => '', 'model' => 'qwen3'],
+            ['url' => 'http://localhost:11434/v1/embeddings', 'key' => '', 'model' => 'nomic-embed-text'],
+        ], $this->calls);
+        self::assertSame(['http://localhost:11434/v1', '', true], [$settings->baseUrl(), $settings->apiKey(), $settings->isConfigured()]);
+
+        $this->client->submit($this->client->followRedirect()->selectButton('Enregistrer')->form(['llm_settings[baseUrl]' => '', 'llm_settings[chatModel]' => '', 'llm_settings[embeddingModel]' => '']));
+        self::assertSame(['https://openrouter.ai/api/v1', 'sk-environment'], [$settings->baseUrl(), $settings->apiKey()]);
+    }
+
+    public function testTheModelFieldsOfferTheFavouritesAndTheModelsOfTheServer(): void
+    {
+        $this->configure();
         self::getContainer()->set(ModelDirectory::class, new ModelDirectory(
             new MockHttpClient(new JsonMockResponse(['data' => [
-                ['id' => 'acme/no-tools', 'name' => 'Acme: No tools', 'supported_parameters' => ['response_format']],
+                ['id' => 'acme/no-json', 'name' => 'Acme: No JSON', 'supported_parameters' => ['tools']],
                 ['id' => 'acme/chat', 'name' => 'Acme: Chat', 'context_length' => 131072, 'pricing' => ['prompt' => '0.0000001', 'completion' => '0.0000004'], 'supported_parameters' => ['tools', 'structured_outputs']],
-                ['id' => 'acme/free', 'name' => 'Acme: Free', 'pricing' => ['prompt' => '0', 'completion' => '0'], 'supported_parameters' => ['tools', 'response_format']],
+                ['id' => 'acme/free', 'name' => 'Acme: Free', 'pricing' => ['prompt' => '0', 'completion' => '0'], 'supported_parameters' => ['response_format']],
             ]])),
             new ArrayAdapter(),
             $this->entityManager,
             self::getContainer()->get(LlmSettings::class),
             new NullLogger(),
         ));
-        $this->entityManager->persist(new Setting(LlmSettings::KEY, self::getContainer()->get(SecretBox::class)->encrypt('sk-or-secret')));
-        $this->entityManager->flush();
+        $this->storeKey('sk-secret');
 
         $crawler = $this->client->request('GET', '/settings/llm');
         self::assertSame('model-picker', $crawler->filter('#llm_settings_chatModel')->attr('data-controller'));
@@ -128,47 +125,34 @@ final class LlmSettingsTest extends WebTestCase
                 ['id' => 'acme/chat', 'name' => 'Acme: Chat', 'context' => 131072, 'prompt' => 0.1, 'completion' => 0.4],
                 ['id' => 'acme/free', 'name' => 'Acme: Free', 'context' => null, 'prompt' => 0, 'completion' => 0],
             ],
-        ], json_decode($this->client->getResponse()->getContent(), true));
-
-        $this->client->request('GET', '/settings/llm/models/embedding');
-        self::assertContains('mistralai/mistral-embed-2312', array_column(json_decode($this->client->getResponse()->getContent(), true)['models'], 'id'));
+        ], json_decode((string) $this->client->getResponse()->getContent(), true));
     }
 
-    public function testAProjectNamesItsOwnModelsAndItsContentIsIndexedWithThem(): void
+    public function testAProjectNamesItsOwnModelsAndItsMemoriesAreIndexedWithThem(): void
     {
-        $this->entityManager->persist(new Setting(LlmSettings::KEY, self::getContainer()->get(SecretBox::class)->encrypt('sk-or-secret')));
-        $project = new Project('demo', 'Demo project', '/repos/demo');
-        $this->entityManager->persist($project);
-        $this->entityManager->persist(new Node($project, NodeType::BusinessRule, 'RG-042', 'Remise plafonnée', null, null, ['statement' => 'Une remise ne dépasse jamais 10 %.', 'status' => 'validated']));
-        $shared = self::getContainer()->get(MemoryStore::class)->add('Les remises passent par catalog.ts.', MemoryType::Convention, 'manual');
-        $shared->addProject($project);
-        $this->entityManager->flush();
+        $this->configure();
+        $this->storeKey('sk-secret');
+        $this->givenMemory('Les remises passent par catalog.ts.', $this->givenProject());
 
         $crawler = $this->client->request('GET', '/projects/demo/settings');
-        $this->client->submit($crawler->selectButton('Enregistrer les réglages')->form(['project[embeddingModel]' => 'acme/unknown-embedding']));
+        $crawler = $this->client->submit($crawler->selectButton('Enregistrer')->form(['project[embeddingModel]' => 'acme/unknown-embedding']));
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('modèle d\'embeddings inconnu', $this->client->getCrawler()->filter('form.project-settings')->text());
+        self::assertStringContainsString('No such model', $crawler->filter('form[name="project"]')->text());
 
-        $crawler = $this->client->request('GET', '/projects/demo/settings');
-        $this->client->submit($crawler->selectButton('Enregistrer les réglages')->form(['project[chatModel]' => 'acme/project-chat', 'project[embeddingModel]' => 'baai/bge-m3']));
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['project[chatModel]' => 'acme/project-chat', 'project[embeddingModel]' => 'baai/bge-m3']));
         self::assertResponseRedirects('/projects/demo/settings');
         $settings = self::getContainer()->get(LlmSettings::class);
         $this->entityManager->clear();
         $project = $this->entityManager->getRepository(Project::class)->findOneBy(['slug' => 'demo']);
         self::assertSame(['acme/project-chat', 'baai/bge-m3', 'env/chat'], [$settings->chatModel($project), $settings->embeddingModel($project), $settings->chatModel()]);
-        self::assertEquals([new ReindexNodes($project->getId())], $this->queued(ReindexNodes::class));
+        self::assertEquals([new ReindexMemories($project?->getId())], $this->queued());
 
-        self::getContainer()->get(ReindexNodesHandler::class)(new ReindexNodes($project->getId()));
-        $rows = $this->entityManager->getConnection()->fetchFirstColumn("SELECT n.type || ' ' || e.model FROM node_embedding e JOIN node n ON n.id = e.node_id ORDER BY 1");
-        self::assertSame([
-            'business_rule openrouter/baai/bge-m3', 'business_rule openrouter/mistralai/mistral-embed-2312',
-            'memory openrouter/baai/bge-m3', 'memory openrouter/mistralai/mistral-embed-2312',
-        ], $rows);
+        self::getContainer()->get(ReindexMemoriesHandler::class)(new ReindexMemories($project?->getId()));
+        self::assertSame(['baai/bge-m3', 'env/embedding'], $this->entityManager->getConnection()->fetchFirstColumn('SELECT model FROM memory_embedding ORDER BY 1'));
     }
 
     public function testOnlyASuperAdminChangesTheKeyOnceTheServerIsShared(): void
     {
-        $this->entityManager->getConnection()->executeStatement('TRUNCATE app_user RESTART IDENTITY CASCADE');
         $bob = new User('bob@example.com', 'Bob', 'github', 'bob');
         $bob->setStatus(UserStatus::Active);
         $this->entityManager->persist($bob);
@@ -187,13 +171,38 @@ final class LlmSettingsTest extends WebTestCase
     }
 
     /**
+     * The server is the only thing replaced: the key and the models go through the real platform.
+     */
+    private function configure(string $environmentKey = ''): void
+    {
+        $http = new MockHttpClient(function (string $method, string $url, array $options): JsonMockResponse {
+            $model = json_decode($options['body'], true)['model'];
+            $this->calls[] = ['url' => $url, 'key' => substr(implode('', preg_grep('/^Authorization:/i', $options['headers']) ?: []), \strlen('Authorization: Bearer ')), 'model' => $model];
+            if (str_contains($model, 'unknown')) {
+                return new JsonMockResponse(['error' => ['message' => 'No such model', 'code' => 400]], ['http_code' => 400]);
+            }
+
+            return new JsonMockResponse(str_ends_with($url, '/embeddings')
+                ? ['data' => [['embedding' => [0.1, 0.2, 0.3], 'index' => 0]]]
+                : ['choices' => [['message' => ['role' => 'assistant', 'content' => 'OK'], 'finish_reason' => 'stop']]]);
+        });
+        self::getContainer()->set(LlmSettings::class, new LlmSettings('https://openrouter.ai/api/v1', $environmentKey, 'env/chat', 'env/embedding', $http, null, $this->entityManager, self::getContainer()->get(SecretBox::class)));
+    }
+
+    private function storeKey(string $key): void
+    {
+        $this->entityManager->persist(new Setting(LlmSettings::KEY, self::getContainer()->get(SecretBox::class)->encrypt($key)));
+        $this->entityManager->flush();
+    }
+
+    /**
      * @return list<object>
      */
-    private function queued(string $class): array
+    private function queued(): array
     {
         return array_values(array_filter(
             array_map(static fn ($envelope): object => $envelope->getMessage(), self::getContainer()->get('messenger.transport.async')->getSent()),
-            static fn (object $message): bool => $message instanceof $class,
+            static fn (object $message): bool => $message instanceof ReindexMemories,
         ));
     }
 }

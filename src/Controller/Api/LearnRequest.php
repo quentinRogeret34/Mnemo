@@ -2,6 +2,7 @@
 
 namespace App\Controller\Api;
 
+use App\Learn\SourceKind;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class LearnRequest
@@ -14,12 +15,15 @@ final readonly class LearnRequest
         #[Assert\NotBlank]
         #[Assert\Length(max: 255)]
         public string $label = '',
-        #[Assert\Choice(choices: ['conversation', 'file', 'diff', 'review'])]
-        public string $kind = 'conversation',
+        public SourceKind $kind = SourceKind::Conversation,
         #[Assert\Length(max: 100)]
         public string $project = '',
         #[Assert\Length(max: 255)]
         public string $repository = '',
+        #[Assert\Length(max: 100)]
+        public ?string $agent = null,
+        #[Assert\Length(max: 255)]
+        public ?string $session = null,
     ) {
     }
 

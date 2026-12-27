@@ -1,44 +1,19 @@
 activity:
-    action:
-        business_rule: 'Règle métier ajoutée'
-        change_request: 'Pull request'
-        commit: Commit
-        document: 'Document importé'
-        issue: Issue
-        memory: 'Mémoire ajoutée'
-    all_types: 'Tous les types'
-    by: par
-    by_type: 'Entrées par type'
-    connector: Connecteur
-    created: Créés
-    details: Détails
-    empty: "Rien n'est entré dans le graphe sur la période"
-    empty_text: "Les commits et tickets arrivent avec les connecteurs, les documents et les mémoires dès qu'ils sont ajoutés."
-    entries: '{count, plural, =0 {Aucune entrée} one {# entrée} other {# entrées}}'
-    feed: Fil
-    feed_title: "Fil d'activité"
-    filter_type: 'Filtrer par type'
+    calls: '{count, plural, one {# appel} other {# appels}}'
+    client: Agent
+    duration: Durée
+    empty: "Aucun appel d'agent pour l'instant"
+    empty_text: "Les appels apparaissent ici dès qu'un agent lit ou écrit une mémoire."
+    filter_kind: 'Filtrer les appels'
     kind:
-        commit: commit
-        document: document
-        memory: mémoire
-        rule: règle
-    lede: 'Ce qui est entré dans le graphe : le travail récupéré par les connecteurs, les documents déposés et les mémoires ajoutées.'
-    no_match: 'Aucune entrée ne correspond.'
-    no_run: "Aucune synchronisation. Un connecteur se lance à la main, ou seul s'il est planifié et que le service {worker} tourne."
-    run_counts: '{created, plural, one {# créé} other {# créés}} · {updated, plural, one {# modifié} other {# modifiés}}'
-    runs: Synchronisations
-    search: 'Rechercher dans le fil'
-    see_more: 'Voir plus ({count, plural, one {# entrée} other {# entrées}})'
-    state: État
-    trigger: Déclencheur
-    trigger_manual: manuel
-    trigger_schedule: planifié
-    trigger_webhook: webhook
-    type:
-        commit: Commits
-        ticket: 'PR, MR et issues'
-    updated: Modifiés
+        failed: Échecs
+        read: Lectures
+        write: Écritures
+    memories: Mémoires
+    no_match: 'Aucun appel ne correspond.'
+    query: Requête
+    search: 'Rechercher dans les requêtes'
+    tool: Outil
     when: Quand
 admin:
     empty: 'Aucun compte. Un email listé dans APP_ADMIN_EMAILS devient super admin à sa première connexion par un fournisseur.'
@@ -48,9 +23,7 @@ admin:
     group_placeholder: 'Équipe back'
     group_projects: 'Projets du groupe {name}'
     groups: Groupes
-    groups_help: "Un groupe donne à ses membres l'accès à ses projets, et permet de partager une mémoire avec eux seulement."
     groups_of: 'Groupes de {name}'
-    lede: "Un compte se crée à la première connexion par GitHub, GitLab ou Google, puis attend ici d'être activé. Un utilisateur ne voit que les projets de ses groupes ; un super admin voit tout et gère cette page."
     members: '{count, plural, one {# membre} other {# membres}}'
     never: 'jamais connecté'
     no_group: 'Aucun groupe'
@@ -59,673 +32,61 @@ admin:
     status_of: 'Statut de {name}'
     super_admin: 'Super admin'
     title: 'Utilisateurs et groupes'
-agent:
-    content: Contenu
-    delete_confirm: 'Supprimer {name} ?'
-    draft: 'Générer depuis une demande'
-    draft_submit: 'Rédiger la proposition'
-    draft_text: "Décrire le besoin : l'IA rédige le fichier à partir des mémoires, documents et règles métier du projet qui s'en rapprochent. Il arrive dans « À valider » avant d'être servi aux agents."
-    edit: 'Modifier {name}'
-    empty: 'Aucun skill'
-    empty_text: 'Écrire ici un skill, une commande ou un sous-agent : tous les postes connectés au projet le reçoivent, sans rien commiter dans le dépôt.'
-    lede: "Skills, commandes et sous-agents du projet. Le plugin les écrit dans le dossier {folder} de chaque Claude Code connecté au projet, au début de ses sessions, et retire ceux qui sont supprimés ici. Un fichier local du même nom n'est jamais écrasé."
-    new: 'Nouveau skill'
-    new_long: 'Nouveau skill, commande ou sous-agent'
-    propose: 'Proposer des évolutions IA'
-    updated: Modifié
-alignment:
-    action:
-        answer: Répondre
-        link_code: 'Lier le code'
-        validate: Valider
-    cell:
-        blockers: '{count, plural, one {# bloquant} other {# bloquants}}'
-        clear: Claire
-        code_inferred: '{count} inféré(s)'
-        code_verified: '{count} vérifié(s)'
-        decisions: '{count, plural, one {# décision} other {# décisions}}'
-        missing: Manquante
-        no_code: 'Aucun code'
-        open_shadow: '{count, plural, one {# ouverte} other {# ouvertes}}'
-        refuted: '{count, plural, one {# mémoire réfutée} other {# mémoires réfutées}}'
-        unchecked: 'Non analysée'
-    col:
-        code: Code
-        health: 'PR / Santé'
-        readiness: Score
-        rule: 'Règle métier'
-        shadow: "Zones d'ombre"
-        source: Spec
-        validation: Validation
-    empty: 'Aucune règle métier enregistrée sur ce périmètre.'
-    empty_filtered: 'Aucune règle métier ne correspond à ce filtre.'
-    filter:
-        aligned: Alignées
-        drift: 'En dérive'
-        label: "Filtrer par état d'alignement"
-        to_clarify: 'À clarifier'
-        unlinked: 'Non liées'
-    kpi:
-        aligned: 'Règles alignées'
-        blockers: 'Questions bloquantes'
-        code: 'Reliées au code'
-        drift: 'Règles en dérive'
-        refuted: '{count, plural, =0 {aucune mémoire réfutée} one {# mémoire réfutée} other {# mémoires réfutées}}'
-        sources: '{count} avec document source'
-        to_clarify: '{count, plural, =0 {aucune à clarifier} one {# à clarifier} other {# à clarifier}}'
-        validated: '{validated} / {total} validées'
-    lede: "Vue unifiée Spec ↔ Règle ↔ Zones d'ombre ↔ Code ↔ PR : repérez en un coup d'œil où la chaîne Métier ↔ Dev est rompue."
 app:
     name: Mnemo
 appearance:
     accent: "Couleur d'accent"
-    accent_help: 'Les couleurs des graphiques et du graphe des mémoires ne changent pas.'
-    amber: Ambre
-    contrast: Contraste
-    contrast_help: 'Textes secondaires et bordures renforcés, liens soulignés. Toujours actif quand le système demande plus de contraste.'
+    blue: Bleu
     contrast_more: 'Contraste élevé'
+    coral: Corail
     currently_dark: '(actuellement sombre)'
     currently_light: '(actuellement clair)'
     dark: Sombre
-    green: Vert
-    ink: 'Bleu encre'
     language: Langue
-    language_help: "Enregistrée pour cette session. Sans choix, la langue du navigateur s'applique."
     language_submit: 'Changer de langue'
-    lede: "Ces réglages sont enregistrés dans ce navigateur et s'appliquent tout de suite. Sans JavaScript, l'interface suit les préférences du système."
     light: Clair
-    slate: Ardoise
+    night: Nuit
+    reading: Lecture
     system: Système
     text_large: Grande
     text_normal: Normale
-    text_size: 'Taille du texte'
     theme: Thème
-briefing:
-    ai_empty: 'Aucune synthèse générée pour cette période.'
-    ai_summary: 'Synthèse métier (IA)'
-    blockers_title: '{count, plural, one {# point bloquant à arbitrer} other {# points bloquants à arbitrer}}'
-    commits_toggle: '{count, plural, one {# commit récent} other {# commits récents}}'
-    configure_webhook: 'Configurer un webhook Slack / Discord / Teams'
-    copy_markdown: 'Copier en Markdown'
-    decisions: 'Décisions actées'
-    decisions_clarifications: 'Décisions & clarifications'
-    decisions_clarifications_empty: 'Aucune décision ni clarification sur cette période.'
-    decisions_empty: 'Aucune décision enregistrée sur cette période.'
-    dev_activity: 'Livraisons techniques'
-    dev_counts: '{prs} PR/tickets · {commits} commits'
-    dev_empty: 'Aucun commit ni PR synchronisé sur cette période.'
-    export_desc: 'Prêt à coller dans Slack, Notion ou un compte-rendu de sprint.'
-    export_title: 'Export Markdown'
-    gauge:
-        aria: 'Alignement métier et code : {score} %'
-        aria_empty: 'Alignement métier et code non calculé'
-        label: Alignement
-        no_rules: 'Aucune règle métier définie'
-        to_review: '{count} à valider'
-        validated: '{count} validées'
-        without_code: '{count} sans code'
-    generate: 'Générer le résumé IA'
-    health:
-        aligned: Aligné
-        attention: 'À arbitrer'
-        blocked: Bloqué
-    kpi:
-        alignment: 'Alignement Métier ↔ Dev'
-        clarifications: '{count, plural, =0 {aucune clarification} one {# clarification} other {# clarifications}}'
-        decisions: 'Décisions actées'
-        rules_touched: 'Règles évoluées'
-    lede: 'Résumé en langage métier des règles touchées, décisions actées, questions ouvertes et livraisons récentes du projet.'
-    open_questions: 'Questions en attente'
-    other_questions: 'Autres questions en attente'
-    rules_empty: 'Aucune règle métier modifiée ou touchée sur cette période.'
-    rules_touched: 'Règles métier évoluées'
-    scorecard:
-        dev: 'Livraisons dev'
-        documents: Documents
-        documents_added: '+{count} sur la période'
-        title: 'Repères de la période'
-    send_webhook: 'Envoyer sur {format}'
-    view_all_questions: 'Voir tout'
-chat:
-    action:
-        memory: 'Mémoire #{id} enregistrée'
-        rule: 'Règle {code} créée, à valider'
-        view: Voir
-    capability:
-        memory: 'Enregistre des décisions, conventions ou faits dans la mémoire projet.'
-        read: 'Interroge les règles métier, mémoires, documents et fichiers du projet.'
-        rule: 'Crée de nouvelles règles métier en attente de validation humaine.'
-    copy_response: 'Copier la réponse'
-    empty: "Poser une question sur le projet, ou demander d'enregistrer une règle ou une décision."
-    empty_title: 'Comment puis-je vous aider sur {name} ?'
-    error: "L'assistant n'a pas pu répondre : {error}"
-    example1: 'Quelles règles métier concernent les remises ?'
-    example2: "Qu'a-t-on décidé sur l'authentification ?"
-    example3: 'Ajoute une règle : une commande de plus de 500 € demande une validation.'
-    example_tag:
-        create: 'Ajouter une règle'
-        memories: Mémoires
-        rules: 'Règles métier'
-    feedback_down: 'Réponse peu utile'
-    feedback_up: 'Réponse utile'
-    footnote: "L'assistant s'appuie sur le graphe de connaissances du projet. Les règles ajoutées ici restent à valider."
-    global:
-        capability:
-            read: 'Interroge les projets accessibles, leurs règles métier, mémoires, documents et fichiers.'
-        clear_confirm: "Supprimer définitivement toutes vos conversations globales dans l'espace de travail ?"
-        empty: "Posez une question transversale sur vos projets, comparez des règles ou enregistrez une décision."
-        empty_title: 'Comment puis-je vous aider sur vos projets ?'
-        example1: 'Quels projets sont dans mon espace de travail et que contiennent-ils ?'
-        example2: "Quelles décisions d'architecture récentes ont été enregistrées ?"
-        example3: 'Quelles règles métier concernent les remises ou la facturation ?'
-        example_tag:
-            projects: Projets
-        lede: "Il répond à partir du graphe de connaissances de tous les projets auxquels vous avez accès, et peut enregistrer une règle ou une mémoire à votre demande."
-        placeholder: 'Demander quelque chose sur vos projets…'
-    history:
-        clear: "Effacer l'historique"
-        clear_confirm: 'Supprimer définitivement toutes vos conversations sur ce projet ?'
-        count_title: '{count} conversations enregistrées sur {max} maximum'
-        delete_one: 'Supprimer la conversation « {title} »'
-        delete_selected: 'Supprimer ({count})'
-        delete_selected_confirm: '{count, plural, one {Supprimer cette conversation ?} other {Supprimer ces # conversations ?}}'
-        empty: 'Vos conversations récentes apparaîtront ici.'
-        no_matches: 'Aucune conversation ne correspond à cette recherche.'
-        select_item: 'Sélectionner « {title} »'
-        title: Historique
-        toggle: "Afficher ou masquer l'historique"
-    info_label: "À propos de l'assistant"
-    info_title: 'Assistant · {name}'
-    lede: 'Il répond à partir des règles, mémoires, documents et code du projet, et enregistre une règle ou une mémoire quand on le lui demande. Une règle ajoutée ici reste à valider.'
-    message: Message
-    message_actions: 'Actions sur la réponse'
-    no_answer: 'Pas de réponse.'
-    placeholder: 'Demander quelque chose sur {name}'
-    regenerate: 'Régénérer la réponse'
-    regenerating: 'Régénération...'
-    reset: 'Nouvelle conversation'
-    reset_confirm: 'Effacer cette conversation et repartir de zéro ?'
-    search_placeholder: 'Rechercher…'
-    send: Envoyer
-    thinking: Réflexion...
-    you: Vous
+    violet: Violet
 common:
+    actions: Actions
     add: Ajouter
-    all: Toutes
+    all: Tout
     cancel: Annuler
-    change: Changer
-    command_line: 'En ligne de commande'
     delete: Supprimer
     demo: Démo
-    edit: Modifier
     failed: échec
     filter: Filtrer
-    open: Ouvrir
-    opens_new_tab: '(ouvre un nouvel onglet)'
     reset: Réinitialiser
     save: Enregistrer
-    save_settings: 'Enregistrer les réglages'
 confirm:
     accept: Confirmer
     title: 'Confirmer cette action ?'
-connector:
-    advanced_config: 'Configuration manuelle avancée'
-    auth: 'Authentification : {auth}'
-    configure: Configurer
-    custom: 'Connecteur personnalisé'
-    destination: Destination
-    docs: 'Documentation {name}'
-    edit: 'Modifier le connecteur'
-    empty: 'Aucun connecteur'
-    empty_text: "Branchez vos outils (GitHub, Jira/Confluence, Linear, Notion) en quelques clics pour alimenter le graphe de connaissance."
-    github:
-        already: 'déjà branché'
-        choose_project: 'Choisir un projet'
-        connect: 'Connecter avec GitHub'
-        existing: 'Projets existants'
-        lede: 'Chaque dépôt choisi devient un connecteur « GitHub (code et historique) » : le serveur le clone, calcule son graphe de code et importe son historique dans le projet choisi.'
-        new_per_repository: 'Un nouveau projet par dépôt'
-        new_per_repository_help: "« Un nouveau projet par dépôt » crée un projet nommé d'après chaque dépôt choisi, ou reprend celui qui a déjà ce dépôt."
-        none: 'Aucun dépôt visible avec ce compte.'
-        private: privé
-        public: public
-        repositories: Dépôts
-        scope: 'Accès en lecture aux dépôts, privés compris (scope « repo »).'
-        search: 'Chercher un dépôt'
-        submit: 'Brancher les dépôts choisis'
-        title: 'Dépôts GitHub'
-    key_missing: absente
-    key_set: configurée
-    llm_help: "Clé et modèles se règlent dans {link}, ou par l'environnement ({env}). Vérifier avec {command}."
-    new: 'Nouveau connecteur'
-    notion_dialog:
-        text: "Collez le jeton de votre intégration interne Notion (notion.so/profile/integrations) : il est chiffré en base et vous n'avez aucun en-tête HTTP à saisir."
-        title: 'Connecter Notion'
-        token: "Jeton d'intégration Notion"
-        token_help: "Partagez ensuite les pages Notion voulues avec votre intégration (… → Connexions)."
-    presets_lede: 'Connexion guidée en 1 clic — aucun JSON ni fichier .env à éditer.'
-    quick_connect: Connecter
-    setup:
-        crumb: 'Configuration interactive'
-        current: Actif
-        heading: 'Configurer {name}'
-        import_as: 'Importer comme'
-        lede: 'Sélectionnez les ressources ou un outil MCP découvert sur le serveur et remplissez ses paramètres directement.'
-        no_args: 'Cet outil ne demande aucun paramètre.'
-        open: 'Configurer les outils'
-        required: requis
-        resources_text: 'Ce serveur expose des ressources prêtes à importer automatiquement en documents.'
-        resources_title: 'Ressources disponibles'
-        save_and_sync: 'Enregistrer et synchroniser'
-        title: 'Configuration interactive'
-        tools_text: 'Ouvrez un outil ci-dessous : les champs sont générés automatiquement depuis son schéma MCP.'
-        tools_title: 'Outils MCP découverts'
-        use_resources: 'Importer ces ressources'
-    pr:
-        draft: brouillon
-        error: 'Lecture des pull requests impossible : {error}'
-        lede: 'Le bot relit la pull request avec le graphe du projet, puis publie son commentaire et le check {check} sur GitHub, comme à chaque push.'
-        none: 'Aucune pull request ouverte.'
-        open: 'Pull requests ouvertes'
-        review: 'Lancer la revue'
-        updated: 'mise à jour {date}'
-    prefilled: 'Prérempli pour {name}.'
-    preset:
-        atlassian:
-            auth: OAuth
-            description: 'Tickets Jira (JQL) ou pages Confluence, importés en document.'
-            label: 'Jira / Confluence'
-            notes:
-                - 'Enregistrer, puis « Connecter par OAuth » sur la page du connecteur avec un compte du site Atlassian.'
-                - "cloudId : le site (exemple.atlassian.net) ou l'identifiant donné par l'outil getAccessibleAtlassianResources."
-                - 'Confluence : outil getConfluencePage (''{"cloudId": "...", "pageId": "..."}''). Vérifier les noms avec « Tester la connexion ».'
-                - "Un administrateur du site peut devoir autoriser le domaine de l'application."
-        context7:
-            auth: 'Aucune ; clé facultative'
-            description: "Documentation à jour d'une bibliothèque (Symfony, Doctrine...), importée en document."
-            label: Context7
-            notes:
-                - "libraryId s'obtient avec l'outil resolve-library-id (format /org/project)."
-                - 'Avec une clé (context7.com/dashboard) : ajouter « CONTEXT7_API_KEY: env:CONTEXT7_API_KEY » et la variable dans .env.local.'
-        deepwiki:
-            auth: Aucune
-            description: 'Wiki généré pour un dépôt GitHub public, importé en document.'
-            label: DeepWiki
-            notes:
-                - 'Remplacer « owner/repo » par le dépôt, ex. symfony/ai.'
-                - 'Dépôts publics uniquement, déjà indexés sur deepwiki.com. Le wiki peut être long.'
-                - 'Autres outils : read_wiki_structure (plan des pages), ask_wiki_question.'
-        github-api:
-            auth: 'Personal access token (lecture seule)'
-            description: "Graphe du code, docs, commits, pull requests et issues d'un dépôt, reliés aux règles du projet."
-            label: 'GitHub (code et historique)'
-            notes:
-                - "Remplacer « owner/repo » et choisir le projet : c'est son graphe de code qui reçoit l'historique."
-                - "Définir GITHUB_TOKEN dans .env.local et l'ajouter à MCP_CONNECTORS_ENV. Un dépôt public se lit sans jeton : vider le champ des en-têtes."
-                - "« code_graph: true » clone le dépôt sur le serveur (branche par défaut, ou « branch »), calcule son graphe avec graphify sans LLM et importe README, docs/ et conventions d'agents. Le jeton doit pouvoir lire le contenu."
-                - 'Premier passage : 200 commits, 100 pull requests et 100 issues les plus récents. Les suivants ne lisent que le delta.'
-                - '« learn_reviews: true » envoie les revues des pull requests fusionnées au LLM ; les apprentissages arrivent dans À valider.'
-                - '« review: true » fait commenter chaque pull request par le bot (application GitHub installée sur le dépôt) : règles métier touchées, décisions liées, ce que le diff contredit. « review_llm: false » retire la lecture du diff par le LLM, « review_check: "fail" » fait échouer le check mnemo/rules au lieu d''avertir.'
-        github:
-            auth: 'Personal access token'
-            description: "Issues d'un dépôt, importées en document."
-            label: GitHub
-            notes:
-                - 'Définir GITHUB_MCP_TOKEN dans .env.local (token avec accès en lecture au dépôt).'
-                - "Nom et arguments de l'outil non vérifiés sans token : utiliser « Tester la connexion » puis ajuster."
-        gitlab-api:
-            auth: 'Access token (read_api)'
-            description: "Graphe du code, docs, commits, merge requests et issues d'un projet GitLab, reliés aux règles."
-            label: 'GitLab (code et historique)'
-            notes:
-                - "Remplacer « groupe/projet » par le chemin du projet. Instance auto-hébergée : changer l'URL en https://gitlab.exemple.com/api/v4."
-                - "Définir GITLAB_TOKEN dans .env.local et l'ajouter à MCP_CONNECTORS_ENV."
-                - '« code_graph: true » clone le dépôt sur le serveur et calcule son graphe avec graphify ; le jeton a alors besoin de read_repository.'
-                - 'Premier passage : 200 commits, 100 merge requests et 100 issues les plus récents. Les suivants ne lisent que le delta.'
-        linear:
-            auth: 'Clé API Linear'
-            description: 'Tickets et projets Linear.'
-            label: Linear
-            notes:
-                - 'Définir LINEAR_API_KEY dans .env.local (Settings → Security & access).'
-                - 'Ou sans clé : vider les en-têtes, enregistrer, puis « Connecter par OAuth » sur la page du connecteur.'
-                - "Tester la connexion, puis choisir l'outil à appeler."
-        mem0:
-            auth: 'Clé API mem0'
-            description: 'Mémoires existantes de mem0, importées en mémoires sans doublon.'
-            label: mem0
-            notes:
-                - 'Définir MEM0_API_KEY dans .env.local.'
-                - 'Une page par import : augmenter « page » pour les suivantes. Filtrer avec ''{"filters": {"AND": [{"app_id": "mon-app"}]}}''.'
-                - "Toutes les mémoires reçoivent le même type ; le type mem0 d'origine n'est pas repris."
-        notion:
-            auth: OAuth
-            description: 'Page ou base Notion, importée en document.'
-            label: Notion
-            notes:
-                - 'Enregistrer, puis « Connecter par OAuth » sur la page du connecteur et choisir les pages partagées.'
-                - "Remplacer l'URL par celle de la page ou de la base à importer."
-                - 'Autre outil : notion-search (''{"query": "..."}''). Vérifier les noms avec « Tester la connexion ».'
-    preset_notes: 'Notes sur {name}'
-    presets: 'Démarrer avec un fournisseur'
-    server: Serveur
-    show:
-        access: Accès
-        app_missing: 'application GitHub non configurée (variables {variables})'
-        arguments: Arguments
-        authorize: 'Connecter par OAuth'
-        bot_off: inactive
-        bot_on: 'bot actif'
-        command: Commande
-        connection_failed: 'Connexion impossible : {error}'
-        delete: 'Supprimer le connecteur'
-        delete_confirm: 'Supprimer le connecteur {name} ?'
-        delete_help: 'Les documents et mémoires déjà importés sont conservés.'
-        disconnect: Déconnecter
-        disconnect_confirm: 'Déconnecter le compte GitHub de ce connecteur ?'
-        disconnect_github: 'Déconnecter GitHub'
-        github: 'compte GitHub connecté'
-        github_note: '(les en-têtes saisis sont ignorés)'
-        headers: En-têtes
-        install_app: "installer l'application sur le dépôt"
-        last_failed: 'Dernier import en échec : {error}'
-        last_import: 'Dernier import'
-        list: Liste
-        no_resource: 'Aucune ressource.'
-        no_tool: 'Aucun outil.'
-        none: aucun
-        oauth: 'autorisé par OAuth'
-        oauth_note: "(remplace l'en-tête Authorization saisi)"
-        resources: Ressources
-        review: 'Revue des PR'
-        review_disable: 'Désactiver la revue des PR'
-        review_enable: 'Activer la revue des PR'
-        review_model: 'Modèle des revues'
-        review_model_help: 'Identifiant OpenRouter, ex. anthropic/claude-sonnet-4.5. Vide : celui du projet ({model}).'
-        revoke: "Retirer l'autorisation OAuth"
-        revoke_confirm: "Retirer l'autorisation OAuth de ce connecteur ?"
-        root: (racine)
-        root_folder: racine
-        server: 'Serveur {name}'
-        skipped: 'Ignorés au dernier import'
-        sync: Synchroniser
-        test: 'Tester la connexion'
-        tool: outil
-        tools: Outils
-        url: URL
-        variables: Variables
-    status:
-        done: '{created} créés · {updated} mis à jour · {unchanged} inchangés'
-        failed: 'échec le {date}'
-        never: 'jamais synchronisé'
-    stdio_disabled: 'Les connecteurs STDIO sont désactivés (MCP_CONNECTORS_ALLOW_STDIO=0) : ils exécutent une commande dans le conteneur.'
-    unchecked: 'à vérifier'
-    unchecked_title: "Nom de l'outil non vérifié sans accès"
-    unchecked_tool: "Nom de l'outil non vérifié : tester la connexion après l'enregistrement."
 dashboard:
-    active: '{count} actives'
-    activity_chart: 'Requêtes et mémoires rappelées'
-    attention: 'À traiter'
-    attention_empty: 'Rien à traiter : aucune proposition en attente, aucun connecteur en échec.'
-    average: '{value} en moyenne'
-    business:
-        doc_rules: '{count, plural, =0 {aucune règle} one {# règle} other {# règles}}'
-        linked_code: 'Règles reliées au code'
-        no_documents: 'Aucun document métier rattaché pour le moment.'
-        no_rules: 'Aucune règle métier enregistrée sur ce périmètre.'
-        no_shadow: 'Aucune zone d’ombre en attente : les règles analysées sont claires.'
-        rules: 'Règles métier'
-        rules_sub: '{validated} validées · {to_review} à valider'
-        see_alignment: "Ouvrir la matrice d'alignement"
-        see_documents: 'Voir les documents'
-        see_questions: 'Répondre aux questions'
-        see_rules: 'Voir les règles métier'
-        shadow_blockers: '{count, plural, =0 {aucun bloquant} one {# bloquant} other {# bloquants}}'
-        shadow_open: 'Zones d’ombre'
-        validated_rules: 'Règles validées par le métier'
-    customize: Personnaliser
-    customize_reset: 'Réinitialiser le rôle'
-    customize_text: 'Choisissez les blocs visibles sur votre tableau de bord. Vos préférences sont propres à votre compte.'
-    customize_title: 'Personnaliser le tableau de bord'
-    role:
-        label: 'Vue par rôle'
-    widget:
-        activity_chart: 'Requêtes et rappels MCP'
-        activity_chart_desc: 'Évolution des appels agents et mémoires rappelées.'
-        ai_quality: 'Qualité IA'
-        ai_quality_desc: 'Taux d’acceptation des propositions et satisfaction assistant.'
-        attention: 'À traiter'
-        attention_desc: 'Propositions en attente, connecteurs en échec et mémoires réfutées.'
-        business_overview: 'Alignement Métier ↔ Dev'
-        business_overview_desc: 'Couverture des règles validées et reliées au code.'
-        group_shared: Transversal
-        mcp_tools: 'Outils MCP'
-        mcp_tools_desc: 'Répartition des outils interrogés par les agents.'
-        memories_chart: 'Mémoires créées'
-        memories_chart_desc: 'Rythme d’enrichissement du graphe de connaissance.'
-        memory_types: 'Types de mémoires'
-        memory_types_desc: 'Décisions, conventions, apprentissages et faits actifs.'
-        recent_calls: 'Dernières requêtes MCP'
-        recent_calls_desc: 'Journal détaillé des appels d’outils des agents.'
-        recent_documents: 'Documents métier récents'
-        recent_documents_desc: 'Dernières spécifications importées et leurs règles associées.'
-        search_breakdown: 'Recherche (types et modes)'
-        search_breakdown_desc: 'Répartition mots-clés vs hybride et types demandés.'
-        shadow_questions: 'Questions ouvertes (zones d’ombre)'
-        shadow_questions_desc: 'Ambiguïtés détectées sur les règles en attente de réponse métier.'
-        timeline: 'Activité récente'
-        timeline_desc: 'Derniers commits, documents, règles et mémoires entrés dans le graphe.'
-    chart_daily: '{title} par jour'
-    chart_hourly: '{title} par heure'
-    client: Client
-    connector_failed: 'Dernière synchronisation en échec'
-    created: 'Mémoires créées'
-    day: Jour
-    duration: Durée
-    failed: '{count} en échec'
-    hour: Heure
-    hybrid: 'Hybride (sémantique)'
-    in_total: '{count, number} au total'
+    added: 'Mémoires ajoutées'
+    added_count: '{count, plural, one {# ajoutée sur la période} other {# ajoutées sur la période}}'
+    calls: "Appels d'agents"
+    chart_daily: 'Activité par jour'
+    chart_hourly: 'Activité par heure'
+    chart_label: '{recalled, number} mémoires rappelées et {added, number} ajoutées sur la période'
+    failed: '{count, plural, one {# échec} other {# échecs}}'
     key_figures: 'Chiffres clés'
-    keyword: Mots-clés
-    lookups: '{count, plural, one {# lecture} other {# lectures}}'
-    more_proposals: '{count, plural, one {# autre proposition} other {# autres propositions}}'
-    ok: OK
-    open: Ouvrir
-    out_of: '{value} sur {total}'
-    pending: '{count, plural, one {proposition en attente} other {propositions en attente}}'
-    period:
-        24h: 'sur 24 heures'
-        30d: 'sur 30 jours'
-        7d: 'sur 7 jours'
-        90d: 'sur 90 jours'
-        all: 'depuis le début'
-    quality:
-        assistant: 'Satisfaction assistant'
-        assistant_detail: '{up} utiles · {down} peu utiles'
-        proposals: 'Acceptation /proposals'
-        proposals_detail: '{applied} appliquées ({edited} éditées) · {rejected} rejetées'
-        title: 'Qualité IA'
-    query: 'Recherche ou fichier'
+    latest: 'Dernières mémoires'
+    no_failure: 'Aucun échec'
+    pending_note: 'Conflits à trancher'
+    previous: '{value, number} sur la période précédente'
     recalled: 'Mémoires rappelées'
-    recalled_title: 'Mémoires renvoyées aux agents par search, file_context et get_document'
-    recent: 'Dernières requêtes MCP'
-    recent_empty: "Aucune requête enregistrée. Brancher un agent sur {endpoint} : chaque appel d'outil apparaît ici."
-    refresh: Actualiser
-    refuted: '{count, plural, one {# mémoire réfutée} other {# mémoires réfutées}}'
-    refuted_text: 'La vérification contre le graphe les contredit : à corriger ou retirer.'
-    requests: 'Requêtes MCP'
-    review: Examiner
-    search_empty: 'Aucune recherche sur la période.'
-    search_mode: 'Mode de recherche'
-    search_mode_note: 'mots-clés seuls, ou mots-clés et sens'
-    search_types: 'Types de recherche'
-    search_types_note: 'ce que les agents demandent à search'
-    see_feed: 'Voir le fil'
+    recalled_note: 'Relues par les agents'
+    recent: 'Derniers appels'
+    see_activity: "Voir l'activité"
     see_memories: 'Voir les mémoires'
-    status: Statut
-    stored: 'Mémoires stockées'
-    timeline: 'Activité récente'
-    timeline_empty: "Rien n'est encore entré dans le graphe."
-    tool: Outil
-    tools: 'Outils MCP appelés'
-    tools_empty: 'Aucun appel MCP sur la période.'
-    types: 'Types de mémoires'
-    types_empty: 'Aucune mémoire active.'
-    unit_memories: mémoires
-    unit_requests: requêtes
-    values: 'Voir les valeurs'
-    vs_previous: 'vs période préc.'
-document:
-    add_files: 'Ajouter des fichiers'
-    all_folders: 'Tous les dossiers'
-    at_root: '{count} à la racine'
-    code_count: '{count} code'
-    col:
-        added: Ajouté
-        name: Document
-    count_project: '{count} rattachés à {name}'
-    create_folder: 'Créer le dossier'
-    defined_rules: 'Règles métier définies'
-    docs_count: '{count} doc.'
-    download: Télécharger
-    empty_folder: 'Dossier vide. Déposer des fichiers ou créer un sous-dossier.'
-    extract_rules: 'Extraire les règles métier'
-    extracted_preview: 'Texte extrait du fichier Word.'
-    filter_tree: 'Filtrer'
-    folder_at_root: 'Le dossier sera créé à la racine.'
-    folder_in: 'Le dossier sera créé dans « {name} ».'
-    folders: Dossiers
-    hint_folder: '.md, .pdf, .docx · 32 Mo max · ajoutés dans « {name} »'
-    hint_project: '.md, .pdf, .docx · 32 Mo max · rattachés à {name}'
-    hint_root: '.md, .pdf, .docx · 32 Mo max · ajoutés dans la racine'
-    load_demo: 'Charger la démo'
-    new_folder: 'Nouveau dossier'
-    no_preview: "Pas encore d'aperçu pour les fichiers Word. Le texte sera extrait avec l'ingestion des documents."
-    no_project: 'aucun projet'
-    no_rule: 'Aucune règle rattachée à ce document.'
-    on_this_page: 'Sur cette page'
-    open_pdf: 'Ouvrir le PDF'
-    project_empty: 'Aucun document rattaché à ce projet'
-    project_empty_text: 'Déposer des fichiers ci-dessus, ou rattacher un document existant depuis sa page.'
-    properties: Propriétés
-    props:
-        attach: 'Rattacher à {name}'
-        attach_first: "Rattacher d'abord le document à un projet pour lier son code."
-        detach: 'Détacher de {name}'
-        file: Fichier
-        folder: Dossier
-        human: humain
-        kb: '{size, number} Ko'
-        link_file: 'Lier un fichier de code'
-        link_file_label: 'Chercher un fichier de code à lier'
-        linked_code: 'Code lié'
-        no_file: 'Aucun fichier ne correspond.'
-        none: aucune
-        origin: Origine
-        rules: 'Règles définies'
-        unlink: 'Délier {path}'
-    rules_count: '{count, plural, one {# règle} other {# règles}}'
-    tree_no_match: 'Aucun dossier ni document ne correspond.'
-    upload:
-        label: 'Ajouter des documents'
+    stored: 'Mémoires actives'
+    types: 'Par type'
 enum:
-    agent_asset_kind:
-        agent: Sous-agent
-        command: Commande
-        skill: Skill
-    agent_runner_kind:
-        claude_cli: 'Claude Code CLI'
-        codex_cli: 'Codex CLI'
-        external_hub: 'Hub interactif — clients externes'
-        external_mcp: 'Agent MCP / IDE'
-        gemini_cli: 'Gemini CLI'
-        internal_llm: 'Agent LLM interne'
-    agent_session_event_kind:
-        completed: Terminé
-        decision: Décision
-        error: Erreur
-        file_changed: 'Fichier modifié'
-        handoff: Passation
-        log: Journal
-        started: Démarré
-        step: Étape
-        tool_call: 'Appel outil'
-    agent_session_status:
-        cancelled: Annulée
-        failed: 'En échec'
-        queued: 'En file'
-        running: 'En cours'
-        succeeded: Réussie
-        waiting_human: 'Attente humaine'
-    swarm_message_kind:
-        brief: Brief
-        handoff: Passation
-        human: Humain
-        plan: Plan
-        progress: Avancement
-        review: Revue
-        system: Système
-    swarm_node_status:
-        busy: Occupé
-        idle: Disponible
-        offline: 'Hors ligne'
-        stale: Inactif
-    swarm_order_kind:
-        custom: Instruction
-        edit: Modification
-        research: Recherche
-        review: 'Revue / Tests'
-    swarm_order_status:
-        cancelled: Annulé
-        claimed: 'Pris en charge'
-        completed: Terminé
-        failed: Échec
-        pending: 'En attente'
-        running: 'En cours'
-    swarm_status:
-        awaiting_approval: 'Plan à valider'
-        cancelled: Annulée
-        completed: Terminée
-        failed: 'En échec'
-        paused: 'En pause'
-        planning: Planification
-        reviewing: 'Revue finale'
-        running: 'Workers actifs'
-    swarm_strategy:
-        parallel: 'Parallèle (worktrees)'
-        pipeline: 'Pipeline (étapes)'
-    dashboard_role:
-        all: Complet
-        business: Métier
-        dev: Dev
-    capability:
-        api: 'API HTTP'
-        auth: Authentification
-        cli: 'Ligne de commande'
-        data: Données
-        database: 'Base de données'
-        deployment: Déploiement
-        desktop: Desktop
-        infra: Infrastructure
-        messaging: 'Messages asynchrones'
-        mobile: Mobile
-        realtime: 'Temps réel'
-        ui: Interface
-    connector_mode:
-        github: 'GitHub → code, commits, PR, issues'
-        gitlab: 'GitLab → code, commits, MR, issues'
-        notion: 'Notion → une page, un document'
-        resources: 'Ressources → documents'
-        tool_document: 'Outil → un document'
-        tool_memories: 'Outil → mémoires'
-    connector_schedule:
-        daily: 'Tous les jours'
-        hourly: 'Toutes les heures'
-        manual: Manuelle
-    connector_transport:
-        http: 'HTTP (serveur distant)'
-        stdio: 'STDIO (commande locale)'
     memory_type:
         convention: Convention
         decision: Décision
@@ -740,339 +101,11 @@ enum:
         contradiction: Contradiction
         duplicate: Doublon
         learning: Apprentissage
-        refuted: 'Mémoire réfutée'
-        rule_draft: 'Règle métier'
-        skill_update: 'Skill agent'
-    shadow_category:
-        ambiguous_term: 'Terme ambigu'
-        missing_acceptance_criterion: "Critère d'acceptation manquant"
-        missing_actor: 'Acteur manquant'
-        missing_dependency: 'Dépendance manquante'
-        missing_edge_case: 'Cas limite manquant'
-        missing_failure_mode: "Cas d'échec manquant"
-        unstated_assumption: 'Hypothèse implicite'
     user_status:
         active: Actif
         disabled: Désactivé
         pending: 'En attente'
-    webhook_format:
-        discord: Discord
-        generic: 'Webhook JSON'
-        slack: Slack
-        teams: 'Microsoft Teams'
-file:
-    confidence:
-        extracted: extrait
-        inferred: inféré
-    count:
-        dependencies: '{count, plural, one {# dépendance} other {# dépendances}}'
-        documents: '{count, plural, one {# document} other {# documents}}'
-        incoming: '{count, plural, one {# usage entrant} other {# usages entrants}}'
-        memories: '{count, plural, one {# mémoire} other {# mémoires}}'
-        rules: '{count, plural, one {# règle métier} other {# règles métier}}'
-    depends_on: 'Dépend de'
-    depth: Profondeur
-    documentation: Documentation
-    edges:
-        confidence: Confiance
-        file: (fichier)
-        here: Ici
-        line: Ligne
-        relation: Relation
-    first_shown: '{count} premiers affichés'
-    graph_empty: 'Aucune relation avec un autre fichier.'
-    graph_label: 'Graphe des fichiers liés à {path}. Cliquer sur un fichier pour ouvrir sa fiche.'
-    hops: '{count, plural, one {# saut} other {# sauts}}'
-    last_commits: '{count} derniers commits'
-    neighbourhood: Voisinage
-    no_dependency: 'Aucune dépendance vers un autre fichier.'
-    no_document: 'Aucun document relié. Lier un document depuis ses propriétés.'
-    no_rule: 'Aucune règle métier reliée à ce fichier.'
-    no_symbol: 'Aucun symbole extrait.'
-    results: '{count, plural, one {# résultat} other {# résultats}} pour {query}'
-    search: 'Chercher un fichier ou un symbole'
-    search_label: 'Rechercher un fichier ou un symbole'
-    source: 'Fichier source'
-    symbols: Symboles
-    symbols_short: '{count} symb.'
-    target: 'Fichier cible'
-    unused: "Aucun autre fichier ne l'utilise."
-    used_by: 'Utilisé par'
-factory:
-    actions:
-        active_tab: Actives
-        archive: Archiver
-        archived_banner: 'Vous consultez les ruches et sessions archivées.'
-        archived_tab: Archivées
-        col_label: Actions
-        delete: Supprimer
-        delete_session_confirm: 'Supprimer définitivement la session « {title} » et sa timeline ?'
-        delete_swarm_confirm: 'Supprimer définitivement la ruche « {title} », ses ordres et ses sessions liées ?'
-        restore: Restaurer
-    back_to_list: 'Retour aux sessions'
-    col:
-        context: Contexte
-        files: Fichiers
-        project: Projet
-        runner: Runner
-        session: Session
-        started: Démarrée
-        status: Statut
-    dev_badge: 'Mode dev'
-    empty:
-        filtered_text: 'Aucune session ne correspond à ce statut. Réinitialise le filtre pour revoir tout l’historique.'
-        filtered_title: 'Aucune session pour ce statut'
-        text: 'Démarre une session manuelle ci-dessus ou branche ton IDE/CLI via MCP ou hook Claude Code ci-dessous.'
-        title: 'Aucune session enregistrée'
-    filter:
-        all: Toutes
-    filter_status: 'Filtrer par statut'
-    flash:
-        archived: 'Session archivée.'
-        deleted: 'Session supprimée.'
-        event_added: 'Événement ajouté à la timeline de session.'
-        finished: 'Session clôturée.'
-        message_required: 'Renseigner un message pour enregistrer l’événement.'
-        project_required: 'Sélectionner un projet avant de démarrer.'
-        started: 'Session démarrée et tracée.'
-        title_required: 'Donner un titre à la session.'
-        unarchived: 'Session restaurée.'
-    form:
-        advanced: 'Options avancées'
-        branch: Branche
-        client: 'Client / IDE'
-        event_kind: Type
-        event_message: Message
-        event_message_placeholder: 'Décision prise, étape franchie, erreur rencontrée…'
-        event_submit: 'Ajouter à la timeline'
-        files: 'Fichiers touchés (optionnel, séparés par virgule)'
-        final_status: 'Statut final'
-        finish_submit: 'Clôturer la session'
-        goal: 'Objectif / Prompt'
-        goal_placeholder: 'Contexte de la tâche, critères d’acceptation ou règle métier ciblée…'
-        role: Rôle
-        rule_code: 'Règle métier'
-        runner: Runner
-        session_help: 'Enregistre une session de travail pour tracer ses décisions, fichiers touchés et résultats dans le projet.'
-        start_submit: 'Démarrer le suivi'
-        summary_placeholder: 'Résumé du travail accompli, PR ouverte, tests validés…'
-        title: Titre
-        title_placeholder: 'ex. Implémenter RG-014 — calcul de remise dégressive'
-    hooks:
-        claude_hint: 'À coller dans .claude/settings.json pour envoyer automatiquement début et fin de session vers {url} :'
-        copy: Copier
-        mcp_hint: 'Si votre IDE/CLI est déjà relié au serveur MCP de Mnemo, ces outils sont prêts sans configuration supplémentaire :'
-        option_hook_badge: 'Claude Code'
-        option_hook_title: 'Hook local automatique'
-        option_mcp_badge: Recommandé
-        option_mcp_title: 'Outils MCP natifs'
-        subtitle: 'Brancher Claude Code, Cursor ou Codex en 10 secondes'
-        title: 'Connecter vos agents locaux (MCP & Hooks)'
-        tool_end: 'Clôture la session avec statut et résumé final.'
-        tool_list: 'Liste les sessions récentes du projet.'
-        tool_log: 'Ajoute une décision, étape ou liste de fichiers touchés.'
-        tool_start: 'Démarre une session tracée liée au projet et à la branche.'
-        tool_swarm: 'Lit et poste des messages sur le board d’une ruche.'
-    hub:
-        badge: 'Hub interactif'
-        chat:
-            agent_not_found: 'Aucun agent correspondant. Tapez /agent pour choisir dans la liste.'
-            closed_banner: 'Session clôturée — le fil reste consultable en lecture seule.'
-            cmd_agent: 'Cibler un agent précis (autocomplétion)'
-            cmd_all: 'Diffuser l’instruction à tous les agents connectés'
-            cmd_end: 'Terminer et clôturer la session'
-            cmd_note: 'Publier une note sur le board sans créer d’ordre'
-            cmd_pause: 'Mettre la ruche en pause'
-            collapse: Réduire
-            composer_hint: 'Entrée pour envoyer · Maj+Entrée nouvelle ligne · /all · /agent · /end'
-            composer_placeholder: 'Message aux agents… Tapez /all, /agent ou /end'
-            connected_label: '{count, plural, =0 {connecté} one {connecté} other {connectés}}'
-            copy_output: Copier
-            end_button: Terminer
-            expand: Agrandir
-            note_target: 'Note board'
-            options: Options
-            output_badge: 'Réponse · CodeMirror'
-            pending_hint: 'En attente de prise en charge…'
-            rail_toggle: 'Agents & infos'
-            running_hint: 'Agent en cours d’exécution…'
-            send_error: 'Impossible d’envoyer la commande.'
-            waiting_agent: 'En attente d’un agent…'
-        connect:
-            copy_prompt: 'Copier le prompt'
-            enable_token: 'Activer le lien externe'
-            mcp_help: 'À coller dans un client déjà connecté au serveur MCP Mnemo (Claude Code, Cursor, Antigravity) :'
-            revoke_token: 'Révoquer le lien'
-            rotate_token: 'Régénérer le jeton'
-            subtitle: 'Claude Code, Cursor, Codex, Antigravity ou n’importe quel agent curl'
-            tab_mcp: 'Prompt MCP'
-            tab_url: 'Prompt URL universel'
-            title: 'Connecter un client externe'
-            token_disabled_help: 'Le lien externe signé n’est pas encore activé pour cette ruche. Activez-le pour obtenir un prompt URL partageable et des URLs directes par tâche.'
-            url_help: 'À coller dans n’importe quel agent externe capable de lire une URL et d’exécuter curl (sans configuration MCP) :'
-        console:
-            files_hint: 'Fichiers suggérés (optionnel, séparés par virgule)'
-            instructions: Instructions
-            instructions_placeholder: 'Décrivez précisément la tâche, les contraintes métier et le résultat attendu…'
-            kind: Type
-            order_title: 'Titre de l’ordre'
-            order_title_placeholder: 'ex. Auditer le calcul de remise dans PricingService'
-            submit: 'Envoyer l’ordre'
-            target: Cible
-            target_all: 'Tous les nœuds connectés'
-            target_any: 'Premier nœud libre'
-            title: 'Envoyer un ordre aux clients'
-        flash:
-            launched: 'Hub interactif ouvert : connectez vos clients externes et envoyez vos ordres.'
-            node_not_found: 'Nœud cible introuvable dans cette ruche.'
-            order_cancelled: 'Ordre annulé.'
-            order_created: 'Ordre ajouté à la file du Hub.'
-            order_required: 'Renseignez un titre et des instructions pour envoyer un ordre.'
-            orders_broadcast: 'Ordre diffusé à tous les nœuds connectés.'
-            swarm_closed: 'Impossible d’envoyer un ordre sur une ruche clôturée.'
-            swarm_completed: 'Session de la ruche clôturée.'
-            token_enabled: 'Lien externe activé pour cette ruche.'
-            token_revoked: 'Lien externe révoqué.'
-            token_rotated: 'Jeton du Hub régénéré. Les anciens liens sont désormais invalides.'
-        kpi:
-            nodes_online: 'Nœuds en ligne'
-            orders_completed: Terminés
-            orders_pending: 'En attente'
-            orders_running: 'En cours'
-        live_badge: 'En direct'
-        nodes:
-            empty: 'Aucun client externe connecté pour le moment.'
-            online_count: '{count, plural, =0 {Aucun nœud en ligne} one {# nœud en ligne} other {# nœuds en ligne}}'
-            target_cta: Cibler
-            title: 'Nœuds connectés'
-        orders:
-            assigned_to: 'Pris en charge par'
-            copied: Copié
-            copy_url: 'Copier l’URL de tâche'
-            empty: 'Aucun ordre envoyé pour le moment. Utilisez la console ci-dessus pour piloter vos clients connectés.'
-            files_touched: 'Fichiers touchés'
-            targeted_at: 'Ciblé :'
-            title: 'File d’ordres'
-            view_output: 'Voir la sortie complète'
-        skip_initial_plan: 'Démarrer en Hub libre sans planification LLM initiale'
-        skip_initial_plan_help: 'Ouvre immédiatement la ruche pour connecter des clients externes et envoyer des ordres en direct.'
-    kpi:
-        active: 'En cours'
-        failed: 'En échec'
-        last_24h: 'Dernières 24 h'
-        succeeded: Réussies
-        total: Total
-    lede: 'Orchestrez des ruches multi-agents nourries par vos règles métier et suivez en direct les sessions de vos agents IDE/CLI.'
-    new_session: 'Nouvelle session'
-    no_project:
-        cta: 'Créer un projet'
-        text: 'Créez d’abord un projet dans Mnemo pour pouvoir y rattacher vos ruches multi-agents et sessions suivies.'
-        title: 'Aucun projet disponible'
-    onboarding:
-        subtitle: 'Choisissez votre mode de travail : orchestration automatique par Mnemo ou suivi de vos agents locaux.'
-        title: 'Comment utiliser la Software Factory'
-    runner_short:
-        claude_cli: 'Claude CLI'
-        codex_cli: 'Codex CLI'
-        external_hub: 'Hub interactif'
-        external_mcp: 'MCP / IDE'
-        gemini_cli: 'Gemini CLI'
-        internal_llm: 'LLM interne'
-    runners:
-        label: 'Runners disponibles'
-        optional_missing: '{count, plural, one {# CLI local optionnel non installé} other {# CLIs locaux optionnels non installés}}'
-    sessions:
-        section_title: 'Sessions d’agents'
-    show:
-        close_session: 'Clôturer la session'
-        duration: Durée
-        files_touched: 'Fichiers touchés'
-        finished_at: Terminée
-        goal: Objectif
-        log_event: 'Journaliser une étape'
-        metadata: Propriétés
-        no_events: 'Aucun événement enregistré pour cette session.'
-        no_files: 'Aucun fichier recensé pour le moment.'
-        parent: 'Session parente'
-        payload: 'Détails JSON'
-        started_by: 'Lancée par'
-        sub_sessions: 'Sous-sessions (workers)'
-        summary: Résumé
-        timeline: Timeline
-    start:
-        ide_badge: 'Automatique · MCP'
-        ide_cta: 'Voir la configuration'
-        ide_text: 'Branchez Claude Code, Cursor ou Codex pour remonter automatiquement chaque session, décision et fichier modifié.'
-        ide_title: 'Connecter votre IDE ou CLI'
-        session_badge: 'Suivi manuel'
-        session_cta: 'Nouvelle session'
-        session_text: 'Ouvrez une fiche de suivi rattachée à une branche et une règle métier pour documenter vos étapes manuellement.'
-        session_title: 'Journaliser une session'
-        swarm_badge: Recommandé
-        swarm_cta: 'Lancer une ruche'
-        swarm_text: 'Donnez un objectif : Mnemo injecte vos règles métier, génère un plan validable puis délègue aux workers et réalise la revue.'
-        swarm_title: 'Lancer une ruche multi-agents'
-    stats_label: 'Indicateurs de la Software Factory'
-    stepper:
-        plan: '1. Plan'
-        review: '3. Revue'
-        workers: '2. Workers'
-    swarm:
-        approve_and_run: 'Approuver le plan et lancer les workers'
-        available: prêt
-        base_branch: 'Branche de base'
-        board_reply_label: 'Intervenir sur le board de la ruche'
-        board_reply_placeholder: 'Préciser une contrainte, réorienter un worker ou répondre à une question…'
-        board_reply_submit: 'Publier sur le board'
-        board_title: 'Board partagé de la ruche'
-        coordinator_session: 'Session coordinateur'
-        empty: 'Lancez une ruche sur un projet pour orchestrer Plan → Workers isolés → Revue d’alignement.'
-        empty_title: 'Aucune ruche lancée'
-        flash:
-            approved: 'Plan approuvé : les workers ont été lancés.'
-            archived: 'Ruche archivée.'
-            deleted: 'Ruche supprimée.'
-            launched: 'Ruche créée et planification déclenchée.'
-            message_posted: 'Message publié sur le board de la ruche.'
-            title_goal_required: 'Donner un titre et un objectif à la ruche.'
-            unarchived: 'Ruche restaurée.'
-            updated: 'État de la ruche mis à jour.'
-        label: Ruche
-        launch_button: 'Lancer une ruche'
-        launch_help: 'Mnemo injecte automatiquement les règles métier et décisions du projet dans le plan, découpe les tâches pour les workers, puis exécute une revue finale.'
-        launch_submit: 'Créer la ruche'
-        pause: Pause
-        plan_pending: 'Planification en cours (ou clique sur « Exécuter l’étape maintenant » si aucun worker Messenger ne tourne).'
-        plan_title: 'Plan découpé par l’architecte'
-        require_approval: 'Valider le plan humainement avant de lancer les workers'
-        resume: Reprendre
-        review_plan_cta: 'Valider le plan'
-        review_title: 'Revue finale & alignement métier'
-        run_plan_sync: 'Exécuter la planification immédiatement (sans attendre messenger:consume)'
-        run_step_now: 'Exécuter l’étape maintenant (sync)'
-        runner_unavailable_text: 'Le runner « {runner} » n’est pas détecté sur cette machine. Les workers basculeront en erreur tant que le binaire ou la clé API n’est pas disponible.'
-        runner_unavailable_title: 'Runner non détecté sur cet hôte'
-        section_title: 'Ruches multi-agents'
-        strategy: Stratégie
-        tasks_unit: 'tâche(s)'
-        unavailable: 'non installé'
-        worker_runner: 'Runner des workers'
-        workers_pending: 'Aucun worker lancé tant que le plan n’est pas approuvé.'
-        workers_title: 'Workers de la ruche'
-        worktree_no_git: 'Aucun dépôt git local configuré (mode analyse)'
-        worktree_ready: 'Isolation par branche active'
-    title: 'Software Factory'
-    workflow:
-        label: 'Étapes de la Software Factory'
-        step1_text: 'Décrivez la tâche ou ciblez une règle (RG-…). Mnemo injecte automatiquement les décisions du projet.'
-        step1_title: 'Objectif & contexte métier'
-        step2_text: 'L’architecte découpe les tâches. Validez le plan puis laissez les workers travailler en parallèle ou en pipeline.'
-        step2_title: 'Plan & exécution isolée'
-        step3_text: 'Retrouvez chaque décision, fichier modifié et la revue finale d’alignement métier au même endroit.'
-        step3_title: 'Revue & traçabilité'
 flash:
-    dashboard:
-        saved: 'Préférences du tableau de bord enregistrées.'
     admin:
         group_created: 'Groupe « {name} » créé.'
         group_deleted: 'Groupe « {name} » supprimé. Ses mémoires de groupe ne sont plus visibles que des super admins.'
@@ -1080,139 +113,44 @@ flash:
         group_projects: 'Projets du groupe « {name} » mis à jour.'
         self_demotion: 'Un super admin ne se retire pas lui-même ses droits : un autre super admin doit le faire.'
         user_updated: 'Compte de {name} mis à jour.'
-    agent_asset:
-        deleted: '« {name} » supprimé : son fichier est retiré des agents connectés à leur prochaine session.'
-        drafted: 'Proposition rédigée : à relire avant de la servir aux agents.'
-        drafted_none: "L'IA n'a rien proposé pour cette demande : la préciser et réessayer."
-        proposed: '{count, plural, one {# proposition de skill ajoutée à valider.} other {# propositions de skills ajoutées à valider.}}'
-        proposed_none: 'Aucune évolution de skill à proposer pour le moment.'
-        saved: '{kind} « {name} » enregistré : les agents connectés le reçoivent à leur prochaine session.'
     api_key:
         projects_updated: 'Projets de la clé « {name} » mis à jour.'
         revoked: 'Clé « {name} » révoquée.'
         revoked_readonly: 'La clé « {name} » est révoquée et ne peut plus être modifiée.'
-    briefing:
-        generated: 'Synthèse métier générée par l’IA.'
-        no_webhook: 'Configurez d’abord un webhook dans les réglages du projet.'
-        sent: 'Briefing métier envoyé sur le canal configuré.'
-    connector:
-        deleted: 'Connecteur supprimé. Les documents et mémoires importés sont conservés.'
-        github_connected: 'Compte GitHub connecté : ce connecteur lit le dépôt avec son jeton.'
-        github_disconnected: "Compte GitHub déconnecté. Le jeton reste valide chez GitHub tant qu'il n'y est pas révoqué."
-        guided_created: 'Connecteur « {name} » créé. Vous pouvez maintenant tester la connexion ou synchroniser.'
-        notion_token_required: "Coller un jeton d'intégration Notion pour créer le connecteur."
-        setup_choose_tool: 'Choisir un outil MCP à appeler.'
-        setup_saved: 'Configuration de « {name} » enregistrée.'
-        imported: 'Import terminé : {created} créés, {updated} mis à jour, {unchanged} inchangés, {skipped} ignorés.'
-        model_too_long: 'identifiant trop long.'
-        oauth_authorized: "Connecteur autorisé : il s'adresse au serveur MCP avec le jeton OAuth."
-        oauth_denied: 'Autorisation refusée : {error}'
-        oauth_expired: "L'autorisation OAuth a expiré, recommencer."
-        oauth_impossible: 'Autorisation OAuth impossible : {error}'
-        oauth_refused: "Le serveur d'autorisation a refusé la connexion : {error}"
-        oauth_removed: "Autorisation OAuth retirée de ce connecteur. Le jeton reste valide chez le fournisseur tant qu'il n'y est pas révoqué."
-        review_disabled: 'Revue désactivée pour ce dépôt.'
-        review_enabled: 'Revue activée : le bot commentera les pull requests de ce dépôt.'
-        review_model: 'Les revues des pull requests utilisent maintenant {model}.'
-        review_model_default: 'Les revues utilisent le modèle du projet : {model}.'
-        review_model_refused: 'OpenRouter a refusé le modèle "{model}" : {error}'
-        review_started: 'Revue de la pull request #{number} lancée : le commentaire du bot apparaît sur GitHub dans quelques instants.'
-        sync_started: "Synchronisation lancée : le dépôt est cloné et analysé en arrière-plan, le résultat apparaît dans l'historique."
-    document:
-        added: '{count, plural, one {# document ajouté.} other {# documents ajoutés.}}'
-        extract_empty: "Aucun texte exploitable n'a pu être extrait de ce document (PDF scanné ou fichier vide)."
-        extract_no_project: 'Rattachez ce document à un projet avant d’en extraire les règles métier.'
-        rules_extracted: '{count, plural, one {# règle métier extraite et ajoutée à valider.} other {# règles métier extraites et ajoutées à valider.}}'
-        rules_extracted_none: 'Aucune nouvelle règle métier détectée dans ce document.'
-    garden:
-        compared: '{compared, plural, one {# mémoire comparée} other {# mémoires comparées}} : {proposed, plural, =0 {aucune proposition ajoutée} one {# proposition ajoutée} other {# propositions ajoutées}} à valider.'
-    github:
-        choose: 'Choisir un projet et au moins un dépôt.'
-        connected: '{count, plural, one {# dépôt branché} other {# dépôts branchés}} sur {name} : clonés et analysés en arrière-plan.'
-        connected_each: '{count, plural, one {# dépôt branché} other {# dépôts branchés}}, chacun sur son projet : clonés et analysés en arrière-plan.'
-        expired: 'La connexion à GitHub a expiré, recommencer.'
-        refused: 'GitHub a refusé la connexion.'
-        skipped: 'Pas de projet possible pour {repositories} : un projet archivé ou hors de portée a déjà ce dépôt, ou son nom est pris.'
-        token_refused: 'GitHub a refusé le jeton : reconnecter le compte.'
     llm:
-        error: 'Le modèle de langage a échoué : {error}'
         saved: 'Réglages des modèles enregistrés.'
         saved_reindex: "Réglages enregistrés. Le contenu est réindexé en arrière-plan avec le modèle d'embeddings."
     memory:
+        archived: 'Mémoire archivée. Les agents ne la voient plus.'
         deleted: 'Mémoire supprimée.'
-        verified: 'Vérification terminée : {verdict, select, verified {vérifiée} refuted {réfutée} conflict {sources en conflit} other {non vérifiable}}.'
-        verify_needs_project: 'Rattacher la mémoire à un projet pour la vérifier contre son graphe.'
+        restored: 'Mémoire restaurée.'
         visibility_changed: 'Visibilité modifiée.'
         visibility_denied: "Seul l'auteur de la mémoire ou un super admin change sa visibilité."
     project:
         archived: 'Projet « {name} » archivé.'
         created: 'Projet « {name} » créé.'
-        deleted: 'Projet « {name} » supprimé, avec son code, ses règles et ses connecteurs.'
+        deleted: 'Projet "{name}" supprimé. Ses mémoires sont conservées, sans projet.'
         restored: 'Projet « {name} » restauré.'
         slug_mismatch: "L'identifiant retapé ne correspond pas : le projet est conservé."
         updated: 'Réglages du projet mis à jour.'
         updated_reindex: "Réglages mis à jour. Le contenu du projet est réindexé en arrière-plan avec son modèle d'embeddings."
-        webhook_failed: 'Envoi du webhook impossible : {error}'
-        webhook_sent: 'Message de test envoyé sur le webhook.'
     proposal:
         applied: 'Proposition appliquée.'
         applied_memory: 'Proposition appliquée : « {memory} ».'
-        applied_rule: 'Règle {code} validée et créée : « {title} ».'
-        applied_skill: 'Skill « {name} » appliqué : les agents connectés le recevront à leur prochaine session.'
-        auto_applied: '{count, plural, one {# proposition (signal {threshold}–{max}) auto-validée.} other {# propositions (signal {threshold}–{max}) auto-validées.}}'
-        auto_apply_none: 'Aucune proposition en attente avec un signal entre {threshold} et {max}.'
-        auto_apply_skipped: '{count, plural, one {# proposition non applicable (mémoire cible archivée).} other {# propositions non applicables (mémoire cible archivée).}}'
+        auto_applied: '{count, plural, one {# proposition appliquée.} other {# propositions appliquées.}}'
+        auto_apply_skipped: '{count, plural, one {# proposition appliquée} other {# propositions appliquées}}, {skipped, plural, one {# ignorée car sa mémoire a changé.} other {# ignorées car leur mémoire a changé.}}'
+        duplicates: '{compared, plural, =0 {Aucune paire proche à comparer.} one {# paire comparée} other {# paires comparées}}{compared, plural, =0 {} other {, {proposed, plural, =0 {aucun conflit.} one {# conflit à trancher.} other {# conflits à trancher.}}}}'
         rejected: 'Proposition rejetée.'
-    rule:
-        created: 'Règle {code} créée.'
-        shadow_answered: 'Réponse métier enregistrée et archivée sur la règle.'
-        shadow_answered_decision: 'Réponse enregistrée : décision #{id} ajoutée pour les agents.'
-        shadow_areas: "{count, plural, =0 {Aucune zone d'ombre trouvée.} one {# zone d'ombre trouvée.} other {# zones d'ombre trouvées.}}"
-        unvalidated: 'Règle remise à valider.'
-        validated: 'Règle validée : elle rejoint la mémoire du projet donnée aux agents.'
 form:
-    agent_asset:
-        content: 'Instructions (Markdown)'
-        content_help: 'Le corps du fichier. Commencer par un bloc « --- » pour fournir son propre front matter (allowed-tools, model...) : il est alors gardé tel quel.'
-        description: Description
-        description_help: "Ce que ça fait et quand s'en servir : Claude Code choisit un skill ou un sous-agent d'après cette phrase."
-        kind: Type
-        name: Nom
-        name_help: "Nom du fichier et, pour une commande, ce qu'on tape après « / ». Ex. revue-de-pr."
-    agent_asset_draft:
-        request: Demande
-        request_help: 'Ex. « Un skill pour relire une PR qui touche à la facturation, en vérifiant les règles métier concernées. »'
-    connector:
-        arguments: "Arguments de l'outil (JSON)"
-        credentials: "En-têtes HTTP ou variables d'environnement"
-        credentials_help: "Une ligne par valeur, « Nom: valeur ». Une valeur collée en clair, comme « Bearer ntn_... », est chiffrée en base et n'est plus affichée : laisser « •••••• » la garde. « env:NOM » lit plutôt un secret de l'environnement, si la variable est listée dans MCP_CONNECTORS_ENV."
-        endpoint: 'URL ou commande'
-        endpoint_help: 'HTTP : https://mcp.example.com/mcp. STDIO : commande lancée dans le conteneur, ex. php mon-serveur.php.'
-        folder: 'Dossier des documents'
-        folder_root: Racine
-        items_path: 'Chemin de la liste'
-        items_path_help: 'Mode mémoires : chemin de la liste dans la réponse JSON, ex. « results ». Vide si la réponse est la liste.'
-        memory_type: 'Type des mémoires'
-        mode: Import
-        name: Nom
-        project: 'Rattacher au projet'
-        schedule: Synchronisation
-        schedule_help: 'Automatique : demande le service worker (docker compose up -d worker).'
-        text_field: 'Champ du texte'
-        text_field_help: 'Mode mémoires : champ qui contient le texte. Par défaut : memory, text ou content.'
-        tool: 'Outil à appeler'
-        tool_help: 'Pour les modes « Outil ». « Tester la connexion » liste les outils disponibles.'
-        transport: Transport
-    folder:
-        name: 'Nouveau dossier'
-        name_placeholder: 'Nom du dossier'
     llm:
-        api_key: 'Clé OpenRouter'
+        api_key: "Clé d'API"
         api_key_help: "Vide : la clé actuelle est conservée. Elle est chiffrée en base et n'est plus jamais affichée."
+        base_url: 'Adresse du serveur'
+        base_url_help: "Serveur compatible avec l'API OpenAI, /v1 compris. Ollama : http://localhost:11434/v1. Changer de serveur efface la clé enregistrée."
         chat_model: 'Modèle de chat'
-        chat_model_help: 'Identifiant OpenRouter, ex. anthropic/claude-sonnet-4.5. Il doit savoir appeler des outils et répondre en JSON. Vide : celui du serveur.'
+        chat_model_help: 'Identifiant du modèle sur ce serveur. Il doit savoir répondre en JSON. Vide : le modèle par défaut.'
         embedding_model: "Modèle d'embeddings"
-        embedding_model_help: "À choisir dans la liste, ex. openai/text-embedding-3-small. En changer relance l'indexation de tout le contenu. Vide : celui du serveur."
+        embedding_model_help: "En changer relance l'indexation de toutes les mémoires. Vide : le modèle par défaut."
         favorites: 'Modèles favoris'
         favorites_help: "Proposés en tête de liste dans chaque champ de modèle, pour toute l'instance."
         favorites_placeholder: 'Ajouter un modèle'
@@ -1223,89 +161,23 @@ form:
         type: Type
         visibility: Visibilité
     project:
-        auto_garden: 'Auto-jardinage nocturne'
-        auto_garden_help: 'Ré-indexe les contenus modifiés, vérifie jusqu’à 5 mémoires périmées et détecte les doublons automatiquement chaque nuit.'
-        chat_model_help: "Identifiant OpenRouter, ex. anthropic/claude-sonnet-4.5. Vide : celui de l'instance."
-        embedding_model_help: "À choisir dans la liste. En changer réindexe le contenu du projet. Vide : celui de l'instance."
+        auto_garden: 'Entretien de nuit'
+        auto_garden_help: 'Cherche chaque nuit les doublons et contradictions parmi les mémoires récentes.'
+        chat_model_help: "Vide : celui de l'instance."
+        embedding_model_help: "En changer réindexe les mémoires du projet. Vide : celui de l'instance."
         groups: 'Groupes qui y accèdent'
         name: Nom
         repository: Dépôt
         repository_help: "Remote du dépôt, ex. github.com/acme/boutique : il identifie le projet depuis n'importe quelle machine."
         repository_path: 'Chemin local'
-        repository_path_help: "Dossier du dépôt sur la machine qui héberge le graphe, s'il y est cloné."
+        repository_path_help: "Dossier du dépôt sur la machine qui héberge Mnemo, s'il y est cloné."
         slug: Identifiant
         slug_help: 'Minuscules, chiffres et tirets. Vide : déduit du nom. Il ne change plus ensuite.'
-        webhook_clear: 'Supprimer le webhook enregistré'
-        webhook_event:
-            briefing: 'Partage manuel du briefing métier'
-            pr_contradiction: 'Contradiction détectée lors d’une revue de PR'
-            shadow_blocker: 'Nouvelle question métier bloquante (zone d’ombre)'
-        webhook_events: 'Événements notifiés'
-        webhook_format: 'Format de notification'
-        webhook_url: 'URL du webhook (HTTPS)'
-        webhook_url_help: 'Chiffrée en base avec APP_SECRET et jamais réaffichée. Laisser vide pour conserver l’URL actuelle.'
-    upload:
-        placeholder: 'Déposer des fichiers .md, .pdf ou .docx, ou cliquer pour parcourir'
-        remove: Retirer
-garden:
-    clean:
-        documents: 'Tous reliés à une règle, du code ou une mémoire.'
-        links: 'Aucun lien proposé par le LLM en attente de confirmation.'
-        memories: 'Toutes rattachées, liées et vérifiées.'
-        rules: 'Toutes validées, sourcées, reliées au code et analysées.'
-    finding:
-        inferred_edges:
-            hint: 'Proposés par le LLM : les confirmer ou les délier depuis les fiches.'
-            title: 'Liens inférés jamais validés'
-        isolated_documents:
-            hint: 'Ni règle, ni code, ni mémoire : les relier ou les détacher du projet.'
-            title: 'Documents reliés à rien'
-        orphan_memories:
-            hint: 'Les rattacher à un projet, les lier, ou les supprimer.'
-            title: 'Mémoires sans projet ni lien'
-        rules_not_analyzed:
-            hint: "Lancer l'analyse (bin/console app:rule:shadow)."
-            title: "Règles jamais analysées (zones d'ombre)"
-        rules_to_review:
-            hint: "Relire l'énoncé extrait et le valider."
-            title: 'Règles à valider'
-        rules_without_code:
-            hint: 'Lier le code qui implémente la règle.'
-            title: 'Règles sans code relié'
-        rules_without_source:
-            hint: 'Retrouver le document qui définit la règle.'
-            title: 'Règles sans document source'
-        stale_memories:
-            hint: 'Un commit a touché un fichier lié après la vérification : relancer la vérification ou corriger la mémoire.'
-            title: 'Mémoires dont le code a changé depuis leur vérification'
-        unlinked_memories:
-            hint: 'Le sujet de la mémoire a peut-être changé : la relier ou la retirer.'
-            title: 'Mémoires dont tous les liens ont été rejetés'
-        unverified_memories:
-            hint: 'Lancer la vérification (bin/console app:verify).'
-            title: 'Mémoires jamais vérifiées ou modifiées depuis'
-    lede: "Le jardinage est l'entretien de la connaissance du projet : repérer ce qui n'est plus relié, plus vérifié ou jamais relu, avant que les agents ne s'appuient dessus. Cette page ne modifie rien."
-    links: 'Liens inférés'
-    more: 'Et {count} autres.'
-    nothing: 'Rien à entretenir'
-    state: 'État par famille'
-    step:
-        compare: Comparer
-        compare_button: 'Chercher doublons et contradictions'
-        compare_text: 'Un passage LLM cherche les mémoires en double ou qui se contredisent.'
-        fix: Corriger
-        fix_text: 'Chaque correction se décide à la main, depuis la fiche concernée ou dans la file de validation.'
-        spot: Repérer
-        spot_text: 'Des contrôles sans LLM listent ci-dessous ce qui a dérivé, par famille.'
-    to_tend: 'à entretenir'
-    total: '{count, plural, one {# élément à entretenir} other {# éléments à entretenir}}'
 js:
-    chat:
-        copy_code: 'Copier le code'
     confirm: Confirmer
     copied: Copiée
     galaxy:
-        count: '{memories, plural, one {# mémoire} other {# mémoires}} · {subjects, plural, one {# sujet} other {# sujets}}'
+        count: '{memories, plural, one {# mémoire} other {# mémoires}}, {subjects, plural, one {# sujet} other {# sujets}}'
         memories: '{count, plural, one {# mémoire} other {# mémoires}}'
         subjects: '{count, plural, one {# sujet} other {# sujets}}'
     model:
@@ -1319,27 +191,23 @@ js:
         use: 'Utiliser {model}'
     palette:
         results: '{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}'
-    select:
-        no_results: 'Aucune option ne correspond.'
 keys:
-    all: Tous
     all_projects: 'Tous les projets'
     copy: Copier
     create: 'Créer la clé'
     created: 'Clé créée. Elle ne sera plus affichée : la copier maintenant.'
     created_at: Créée
     edit_projects: Projets
-    edit_projects_help: 'Choisissez les projets auxquels cette clé a accès, ou sélectionnez « Tous les projets ».'
     edit_projects_title: 'Projets autorisés pour « {name} »'
-    empty: 'Aucune clé'
-    empty_text: "Tant que l'accès n'est pas restreint (APP_ACCESS_ROLE=ROLE_USER), les agents appellent le serveur sans clé."
+    empty_text: 'Aucune clé. Les agents en ont besoin pour lire et écrire.'
     error_name: 'Donner un nom (100 caractères au plus).'
-    key: clé
+    key: Clé
     last_used: 'Dernier usage'
-    lede: "Une clé identifie un agent ou un poste qui appelle {mcp} et {api}, avec l'en-tête {header}. Limitée à des projets, elle ne lit et n'écrit que dans ceux-là."
-    placeholder: 'ex. Claude Code — MacBook'
+    new: 'Nouvelle clé'
+    new_text: 'Une par agent ou par poste. La clé agit en votre nom.'
+    placeholder: 'Claude Code, MacBook'
     projects: 'Projets autorisés'
-    projects_help: 'aucun coché : tous les projets'
+    projects_help: "Une clé limitée à certains projets n'en crée pas d'autres."
     revoke: Révoquer
     revoke_confirm: 'Révoquer la clé {name} ?'
     revoke_key: 'Révoquer la clé'
@@ -1353,43 +221,279 @@ layout:
     theme_dark: 'Passer au thème sombre'
     theme_light: 'Passer au thème clair'
 llm:
-    key: Clé
-    key_environment: "lue dans l'environnement"
-    key_interface: 'enregistrée ici'
-    key_missing_help: 'sans clé, rien de ce qui demande un LLM ne tourne'
-    lede: "Clé OpenRouter et modèles de toute l'instance : extraction des mémoires, vérification, assistant, bot de revue, recherche par le sens. Un projet peut nommer ses propres modèles dans ses réglages ; la clé reste celle-ci."
+    key_source:
+        environment: "La clé vient de l'environnement du serveur."
+        interface: 'Une clé est enregistrée ici, chiffrée.'
+        none: "Aucune clé. Un serveur local peut s'en passer."
     models: Modèles
-    refused_chat: 'OpenRouter a refusé ce modèle de chat : {error}'
-    refused_chat_key: 'OpenRouter a refusé le modèle de chat avec cette clé : {error}'
-    refused_embedding: "OpenRouter a refusé le modèle d'embeddings : {error}"
-    save_help: 'Chaque enregistrement essaie la clé et les deux modèles par un appel court.'
-    unavailable: 'Clé API absente pour la plateforme LLM "{platform}" : la renseigner dans les réglages des modèles ou dans .env.local.'
+    models_text: "Le modèle de chat extrait les mémoires des conversations. Le modèle d'embeddings sert à la recherche par le sens."
+    refused_chat: 'Le serveur a refusé ce modèle de chat : {error}'
+    refused_chat_key: 'Le serveur a refusé le modèle de chat avec cette clé : {error}'
+    refused_embedding: "Le serveur a refusé le modèle d'embeddings : {error}"
+    save_help: "L'enregistrement essaie la clé et les deux modèles."
+    server: Serveur
+    server_text: "OpenRouter, OpenAI, Ollama, vLLM, LM Studio : tout serveur compatible avec l'API OpenAI."
+    unavailable: "Aucune clé d'API pour le modèle de langage. La renseigner dans Modèles de langage."
 locale:
     en: English
     fr: Français
 login:
+    aside: 'Vos agents repartent de ce que vous avez déjà décidé.'
     continue_with: 'Continuer avec {provider}'
     create_account: 'Créer un compte'
     email_or_username: 'Email ou identifiant'
-    email_placeholder: 'nom@entreprise.fr'
-    fallback: 'Compte de secours (mot de passe)'
-    heading: 'Bon retour'
+    heading: 'Se connecter'
     no_account: 'Pas encore de compte ?'
-    no_provider: "Aucun fournisseur de connexion n'est configuré (variables {variables})."
     or: ou
     password: 'Mot de passe'
-    showcase:
-        alignment: 'Alignement Métier ↔ Dev'
-        badge: 'Mémoire active · 100 % tracée'
-        memory: 'Santé du graphe'
-        text: 'Règles métier, décisions d’architecture et contexte code unifiés pour vos équipes produit, dev et agents IA.'
-        title: 'Mémoire partagée, zéro dérive'
-        verified: Vérifiée
     submit: 'Se connecter'
-    subtitle: 'Connectez-vous à votre espace de connaissance métier et technique.'
+    subtitle: 'La mémoire de vos projets, pour vos agents de code.'
     title: Connexion
     toggle_password: 'Afficher ou masquer le mot de passe'
-    username: Identifiant
+memory:
+    adr:
+        alternatives: 'Alternatives écartées'
+        consequences: Conséquences
+        context: Contexte
+    editor:
+        add_file_label: 'Chemin du fichier, relatif au dépôt'
+        adr: 'Fiche de décision'
+        created: 'Créée le'
+        event:
+            add: Créée
+            restored: Restaurée
+            retracted: Retirée
+            superseded: Remplacée
+            update: Modifiée
+        files: Fichiers
+        history: Historique
+        length: 'La mémoire doit contenir entre 1 et 1000 caractères.'
+        no_file: 'Aucun fichier. La mémoire vaut pour tout le projet.'
+        previous_kept: "La version précédente reste dans l'historique."
+        remove_file: 'Retirer {path}'
+        saved: Enregistré.
+        unknown_type: 'Type de mémoire inconnu.'
+        updated: 'Modifiée le'
+    graph:
+        collapse: 'Replier tous les sujets'
+        empty: 'Aucune mémoire active à afficher.'
+        expand: 'Déplier tous les sujets'
+        file: 'Fichier de code'
+        fit: Recadrer
+        hint: "Cliquer sur un sujet pour le déplier, sur une mémoire pour l'ouvrir."
+        kinds:
+            code_file: 'Fichiers de code'
+            none: 'Sans fichier'
+            project: Projets
+        label: 'Graphe des mémoires et de leurs sujets'
+        limit: 'Les 300 mémoires les plus récentes sont affichées. Toutes sont dans {link}.'
+        open: 'Ouvrir la fiche'
+        project: Projet
+        root: 'Mémoire de'
+        table: 'la liste'
+        toolbar: 'Navigation dans le graphe'
+        zoom_in: Zoomer
+        zoom_out: Dézoomer
+    index:
+        active: Actives
+        active_filters: 'Filtres actifs'
+        add: 'Ajouter la mémoire'
+        agent: Agent
+        all_agents: 'Tous les agents'
+        all_sources: 'Toutes les sources'
+        all_types: 'Tous les types'
+        archived: Archivées
+        attached_to: 'Rattachée à {name}'
+        connect_agent: 'Brancher un agent'
+        count: '{count, plural, one {# mémoire} other {# mémoires}}'
+        empty: 'Aucune mémoire'
+        empty_text: 'Branchez votre agent : ses décisions et vos conventions arriveront ici.'
+        filters: 'Filtres des mémoires'
+        more_files: '+ {count}'
+        no_archived: 'Aucune mémoire archivée.'
+        no_match: 'Aucune mémoire ne correspond.'
+        no_project: 'Sans projet. À rattacher ensuite.'
+        project: Projet
+        remove_filter: 'Retirer ce filtre'
+        search: 'Rechercher dans le texte'
+        search_label: 'Chercher dans les mémoires'
+        session: 'Session {id}'
+        source: Source
+        status: Statut
+        unattached: 'Sans projet'
+        updated: 'Mise à jour'
+    new: 'Nouvelle mémoire'
+    show:
+        archive: Archiver
+        archive_help: 'Archiver la cache aux agents, sans la perdre. Supprimer est irréversible.'
+        archived_text: 'Les agents ne la voient plus.'
+        by: par
+        delete_confirm: 'Supprimer cette mémoire et son historique ?'
+        learned_from: 'Apprise de'
+        properties: Propriétés
+        replaces: Remplace
+        restore: Restaurer
+        retracted: Archivée.
+        session: Session
+        superseded: Remplacée
+        visibility_help: 'Projet : tous ceux qui ont accès à ses projets. Groupe : ses membres. Privée : son auteur et ses agents.'
+        who_sees: 'Qui voit cette mémoire'
+    source:
+        aidd: 'banque AIDD'
+        api: 'API REST'
+        chat: 'assistant (V1)'
+        connector: 'connecteur (V1)'
+        demo: démo
+        learn: "extraite d'une conversation"
+        manual: 'saisie manuelle'
+        mcp: 'agent (MCP)'
+        rule: 'règle métier (V1)'
+        shadow_answer: 'réponse métier (V1)'
+    tag:
+        group: groupe
+        private: privée
+        retracted: archivée
+        superseded: remplacée
+    visibility:
+        group: 'Groupe {name}'
+        private: 'Privée (moi seul)'
+        project: 'Visible par le projet'
+nav:
+    activity: Activité
+    all_memories: 'Toutes les mémoires'
+    all_projects: 'Tous les projets'
+    api_keys: "Clés d'API"
+    appearance: Apparence
+    collapse: 'Réduire le menu'
+    dashboard: 'Tableau de bord'
+    expand: 'Déplier le menu'
+    filter_projects: 'Filtrer les projets'
+    llm: 'Modèles de langage'
+    logout: 'Se déconnecter'
+    memories: Mémoires
+    memory_graph: 'Graphe des mémoires'
+    no_project: 'Aucun projet'
+    no_project_matches: 'Aucun projet ne correspond'
+    project_settings: 'Réglages du projet'
+    projects: Projets
+    settings: Réglages
+    sidebar: 'Navigation principale'
+    source: 'Code source sur GitHub'
+    switch_project: 'Changer de projet'
+    to_review: 'À valider'
+    users: Utilisateurs
+    wiki: Guide
+    workspace: Espace
+pager:
+    label: Pagination
+    next: Suivante
+    previous: Précédente
+    status: 'Page {number} sur {pages} · {total, number} au total'
+palette:
+    actions: Actions
+    close: fermer
+    empty: 'Aucun résultat.'
+    enter: Entrée
+    escape: Échap
+    input: 'Chercher une page, un projet, une action ou une mémoire'
+    label: 'Palette de commandes'
+    navigate: naviguer
+    open: ouvrir
+    pages: Pages
+    placeholder: Chercher...
+    project_settings: 'Réglages du projet {name}'
+    results: Résultats
+pending:
+    text: "Le compte {account} attend la validation d'un administrateur."
+    title: 'Compte en attente'
+period:
+    24h: '24 h'
+    30d: '30 j'
+    7d: '7 j'
+    90d: '90 j'
+    all: Tout
+    label: Période
+project:
+    archive: Archiver
+    archive_confirm: 'Archiver {name} ? Les agents ne le liront plus.'
+    create: 'Créer le projet'
+    groups_help: 'Leurs membres voient le projet. Un super admin voit tous les projets.'
+    index:
+        actions_for: 'Actions pour {name}'
+        active: Actifs
+        archived: Archivés
+        col:
+            name: Projet
+        empty: 'Aucun projet'
+        empty_archived: 'Aucun projet archivé'
+        empty_text: "Un projet se crée tout seul à la première session d'un agent branché."
+        filter_state: 'Filtrer par état'
+        no_match: 'Aucun projet ne correspond à « {query} ».'
+        search: 'Rechercher un projet'
+        sort:
+            memories: 'Plus de mémoires'
+            name: Nom
+            updated: 'Mis à jour récemment'
+        sort_by: 'Trier par'
+    new: 'Nouveau projet'
+    open_form: 'Ouvrir le formulaire'
+    restore: Restaurer
+    settings:
+        archived: 'Projet archivé'
+        archived_text: 'Absent des listes, ignoré par les agents.'
+        danger: 'Archiver ou supprimer le projet'
+        danger_text: "L'archivage se défait. La suppression est irréversible."
+        delete_forever: 'Supprimer définitivement'
+        delete_text: "Ses mémoires sont conservées, sans projet. Le projet, ses réglages et ses propositions disparaissent. C'est irréversible."
+        delete_title: 'Supprimer {name} ?'
+        last_auto_garden: 'Dernier passage : {date}'
+        llm_text: "Laisser vide pour suivre les réglages de l'instance."
+        project: Projet
+        project_text: "Le dépôt git sert à reconnaître le projet depuis n'importe quel poste."
+        restore: 'Restaurer le projet'
+        retype: 'Retaper {slug} pour confirmer'
+        retype_title: 'Retaper exactement « {slug} »'
+proposal:
+    apply:
+        contradiction: 'Garder la sélection'
+        duplicate: 'Garder la sélection'
+        new: Ajouter
+        retracts: Archiver
+        supersedes: Remplacer
+        updates: Modifier
+    auto_apply: '{count, plural, one {Appliquer la plus sûre} other {Appliquer les # plus sûres}}'
+    axes: 'durabilité {durability}, réutilisation {reuse}, adéquation {fit}, risque {risk}'
+    current: Actuelle
+    empty: 'Rien à valider'
+    empty_text: 'Seuls les conflits arrivent ici. Les nouvelles mémoires entrent directement.'
+    evidence: Preuve
+    filter_kind: 'Filtrer par sorte'
+    find_duplicates: 'Chercher les doublons'
+    keep:
+        contradiction: 'Laquelle est vraie ?'
+        duplicate: 'Laquelle garder ?'
+    lesson: 'Texte de la mémoire'
+    open_memory: Ouvrir
+    pending: '{count} en attente'
+    proposed: Proposée
+    reject: Rejeter
+    reject_reason:
+        duplicate: 'Doublon déjà connu'
+        label: 'Raison du rejet'
+        outdated: 'Information obsolète'
+        placeholder: 'Raison (facultative)'
+        too_obvious: 'Trop évident / dans le code'
+        wrong: 'Inexact ou hors sujet'
+    score: Score
+    see_memories: 'Voir les mémoires'
+    title:
+        contradiction: 'Deux mémoires se contredisent'
+        duplicate: 'Deux mémoires disent la même chose'
+        new: 'Nouvelle mémoire'
+        retracts: 'Archiver une mémoire'
+        supersedes: 'Remplacer une mémoire'
+        updates: 'Modifier une mémoire'
+    why: Pourquoi
 register:
     email: 'Adresse email'
     error:
@@ -1402,595 +506,11 @@ register:
     has_account: 'Déjà un compte ?'
     heading: 'Créer un compte'
     name: 'Nom complet'
-    name_placeholder: 'Camille Dupont'
+    password: 'Mot de passe'
     password_confirm: 'Confirmer le mot de passe'
-    password_placeholder: '10 caractères minimum'
     submit: 'Créer mon compte'
     subtitle: 'Votre compte sera activé après validation par un administrateur.'
     title: Inscription
-memory:
-    about:
-        empty: 'Aucune mémoire liée. Lier une mémoire depuis sa page.'
-    adr:
-        alternatives: 'Alternatives écartées'
-        consequences: Conséquences
-        context: Contexte
-    editor:
-        adr: 'Fiche de décision'
-        created: 'Créée le'
-        event:
-            add: Créée
-            retracted: Retirée
-            superseded: Remplacée
-            update: Modifiée
-        history: Historique
-        length: 'La mémoire doit contenir entre 1 et 1000 caractères.'
-        link: 'Lier un fichier, un document ou une règle'
-        link_label: 'Chercher un fichier, un document ou une règle à lier'
-        linked_to: 'Liée à'
-        no_match: 'Rien ne correspond.'
-        no_match_project: 'Rien ne correspond (rattacher un projet pour lier son code et ses règles).'
-        previous_kept: "La version précédente reste dans l'historique."
-        saved: 'Enregistré.'
-        unknown_type: 'Type de mémoire inconnu.'
-        updated: 'Modifiée le'
-    graph:
-        collapse: 'Replier tous les sujets'
-        document: Document
-        empty: 'Aucune mémoire active à afficher.'
-        expand: 'Déplier tous les sujets'
-        file: 'Fichier de code'
-        fit: 'Recadrer'
-        hint: "Cliquer sur une catégorie ou un sujet pour le déplier ou le replier, sur une mémoire pour ouvrir sa fiche."
-        kinds:
-            business_rule: 'Règles métier'
-            code_file: 'Fichiers de code'
-            document: Documents
-            none: 'Sans lien'
-            project: Projets
-        label: 'Graphe des mémoires et de leurs sujets'
-        lede: "L'arbre part du projet, se divise par catégorie de sujet (fichiers, règles, documents), puis par sujet ; sous chaque sujet s'empilent les mémoires qui en parlent. Une mémoire liée à rien se range sous son projet."
-        limit: 'Les 300 mémoires actives les plus récentes sont affichées. La liste complète, avec filtres, est dans {link}.'
-        memory: Mémoire
-        open: 'Ouvrir la fiche'
-        project: Projet
-        root: 'Mémoire de'
-        rule: 'Règle métier'
-        table: 'le tableau des mémoires'
-        toolbar: 'Navigation dans le graphe'
-        zoom_in: 'Zoomer'
-        zoom_out: 'Dézoomer'
-    graph_short: Graphe
-    index:
-        active: Actives
-        active_filters: 'Filtres actifs'
-        add: 'Ajouter la mémoire'
-        all_groups: Toutes
-        all_sources: 'Toutes les sources'
-        all_types: 'Tous les types'
-        any_verification: 'Toute vérification'
-        archived: Archivées
-        attached_to: 'Rattachée à {name}'
-        count_project: '{count} rattachées à {name}'
-        density: 'Densité d’affichage'
-        density_comfortable: Confort
-        density_compact: Compacte
-        empty: 'Aucune mémoire'
-        empty_text: 'En ajouter une ci-dessus ; les agents (Claude Code, MCP) les envoient aussi automatiquement.'
-        filters: 'Filtres des mémoires'
-        links: Liens
-        no_match: 'Aucune mémoire ne correspond.'
-        no_project: 'Sans projet, à rattacher ensuite'
-        project: Projet
-        search: 'Rechercher dans le texte'
-        search_label: 'Chercher dans les mémoires'
-        source: Source
-        status: Statut
-        updated: 'Mise à jour'
-    new: 'Nouvelle mémoire'
-    show:
-        archived_text: "Archivée : n'apparaît plus dans la recherche ni chez les agents."
-        by: par
-        checked_against: 'Contre'
-        checked_at: 'Le'
-        delete: 'Supprimer la mémoire'
-        delete_confirm: 'Supprimer cette mémoire et ses liens ?'
-        delete_help: 'Supprime aussi ses liens. Irréversible.'
-        group_deleted: supprimé
-        learned_from: 'Apprise de'
-        never_verified: 'Jamais vérifiée contre le graphe.'
-        replaces: Remplace
-        retired: Retirée
-        sources: 'Sources :'
-        sources_label: Sources
-        superseded: Remplacée
-        text_changed: 'Le texte a changé depuis : à revérifier.'
-        tier_graph: 'Graphe du code, sans LLM'
-        tier_knowledge: 'Règles, documents et code liés, un appel LLM'
-        tier_none: 'Aucune source'
-        verify: Vérifier
-        verify_help: 'Chemins cités contre le graphe du code, puis règles et documents liés.'
-        visibility_help: 'Projet : tous ceux qui ont accès à ses projets. Groupe : ses membres. Privée : son auteur et ses agents.'
-        who_sees: 'Qui voit cette mémoire'
-    source:
-        aidd: 'banque AIDD'
-        chat: 'assistant du projet'
-        connector: connecteur
-        demo: démo
-        learn: 'extraite par LLM'
-        manual: 'saisie manuelle'
-        mcp: 'agent (MCP)'
-        shadow_answer: 'réponse métier'
-    tag:
-        group: groupe
-        private: privée
-        retired: retirée
-        superseded: remplacée
-    tree:
-        by_source: 'Par source'
-        by_type: 'Par type'
-        empty: 'Aucune mémoire.'
-        filter: 'Filtrer les mémoires'
-        group_by: 'Regrouper par'
-        label: 'Mémoires par groupe'
-        no_source: 'Sans source'
-    verification: Vérification
-    visibility:
-        group: 'Groupe {name}'
-        private: 'Privée (moi seul)'
-        project: 'Visible par le projet'
-nav:
-    activity: Activité
-    agent_assets: 'Skills des agents'
-    alignment: Alignement
-    all_documents: 'Tous les documents'
-    all_memories: 'Toutes les mémoires'
-    all_projects: 'Tous les projets'
-    api_keys: "Clés d'API"
-    appearance: Apparence
-    assistant: Assistant
-    briefing: 'Briefing métier'
-    code: Code
-    collapse: 'Réduire le menu'
-    connectors: Connexions
-    count_to_review: '{count} à valider'
-    dashboard: 'Tableau de bord'
-    documents: Documents
-    expand: 'Déplier le menu'
-    factory: 'Software Factory'
-    filter_projects: 'Filtrer les projets'
-    garden: Jardinage
-    hint_code: code
-    hint_commands: commandes
-    knowledge: Connaissance
-    llm: 'Modèles de langage'
-    logout: 'Se déconnecter'
-    memories: Mémoires
-    memory_graph: 'Graphe des mémoires'
-    no_project: 'Aucun projet'
-    no_project_matches: 'Aucun projet ne correspond'
-    overview: Aperçu
-    project_settings: 'Réglages du projet'
-    projects: Projets
-    questions: 'Questions métier'
-    rules: 'Règles métier'
-    settings: Réglages
-    sidebar: 'Navigation principale'
-    source: 'Code source sur GitHub'
-    studio: 'Éditeur (Studio)'
-    studio_agents: 'Studio & Agents'
-    switch_project: 'Changer de projet'
-    to_review: 'À valider'
-    tools: Outils
-    users: Utilisateurs
-    wiki: Wiki
-    workspace: Espace
-pager:
-    label: Pagination
-    next: Suivante
-    previous: Précédente
-    status: 'Page {number} sur {pages} · {total, number} au total'
-palette:
-    actions: Actions
-    appearance: 'Apparence et thème'
-    close: fermer
-    empty: 'Aucun résultat.'
-    enter: Entrée
-    escape: Échap
-    files: Fichiers
-    github: 'Brancher des dépôts GitHub'
-    input: 'Chercher une page, un projet, une action ou une mémoire'
-    input_with_files: 'Chercher une page, un projet, une action, une mémoire ou un fichier'
-    label: 'Palette de commandes'
-    navigate: naviguer
-    open: ouvrir
-    pages: Pages
-    placeholder: Chercher…
-    project_settings: 'Réglages du projet {name}'
-    results: Résultats
-pending:
-    text: "Le compte {account} existe mais n'est pas actif. Un super admin doit l'activer avant qu'il ne donne accès au graphe."
-    title: 'Compte en attente'
-period:
-    24h: '24 h'
-    30d: '30 j'
-    7d: '7 j'
-    90d: '90 j'
-    all: Tout
-    label: Période
-project:
-    archive: Archiver
-    archive_confirm: 'Archiver {name} ? Les agents ne le liront plus et ses connecteurs ne se synchroniseront plus.'
-    archived: Archivé
-    code:
-        capabilities: 'Capacités détectées dans les chemins du code'
-        empty: 'Aucun fichier de code'
-        empty_text: "Le code arrive avec un connecteur GitHub ou GitLab, ou par l'import d'un graphe extrait avec graphify."
-    create: 'Créer le projet'
-    groups_help: 'Leurs membres voient le projet. Un super admin voit tous les projets.'
-    index:
-        actions_for: 'Actions pour {name}'
-        active: Actifs
-        archived: Archivés
-        cli_lede: "Extraire le graphe d'un dépôt avec graphify, puis l'importer :"
-        cli_name: Nom
-        cli_repository: dépôt
-        col:
-            action: Actions
-            code: Code
-            content: Contenu
-            name: Projet
-            rules: 'Règles validées'
-            status: Statut
-        documents: '{count, plural, one {# document} other {# documents}}'
-        empty_archived: 'Aucun projet archivé'
-        empty_archived_text: 'Un projet archivé reste lisible, mais les agents ne le lisent plus et ses connecteurs ne se synchronisent plus.'
-        empty_text: "Un projet réunit le code d'un dépôt, ses documents, ses règles métier et ses mémoires."
-        files: '{count, plural, one {# fichier} other {# fichiers}}'
-        filter_state: 'Filtrer par état'
-        memories: '{count, plural, one {# mémoire} other {# mémoires}}'
-        no_match: 'Aucun projet ne correspond à « {query} ».'
-        no_rule: 'Aucune règle'
-        rules: '{count, plural, one {# règle} other {# règles}}'
-        search: 'Rechercher un projet'
-        see_active: 'Voir les projets actifs'
-        sort:
-            memories: 'Plus de mémoires'
-            name: Nom
-            updated: 'Mis à jour récemment'
-        sort_by: 'Trier par'
-        status:
-            archived: Archivé
-            empty: Vide
-            ready: 'À jour'
-        symbols: '{count, plural, one {# symbole} other {# symboles}}'
-        validated: '{validated} sur {total} règles validées'
-    new: 'Nouveau projet'
-    new_lede: "Un projet regroupe les documents, les règles, les mémoires et le code d'un dépôt."
-    open_form: 'Ouvrir le formulaire'
-    restore: Restaurer
-    settings:
-        archive: 'Archiver le projet'
-        archived: 'Projet archivé'
-        archived_text: "Absent des listes, ignoré par les agents, connecteurs à l'arrêt. Ses pages restent lisibles par leur adresse."
-        connectors: Connecteurs
-        danger: 'Archiver ou supprimer le projet'
-        danger_text: "L'archivage se défait. La suppression est irréversible."
-        delete: 'Supprimer le projet'
-        delete_forever: 'Supprimer définitivement'
-        delete_text: "Son graphe de code, ses règles métier et {count, plural, one {son connecteur} other {ses # connecteurs}}, clones compris, sont supprimés. Ses documents et ses mémoires restent dans l'espace, détachés du projet. Irréversible."
-        delete_title: 'Supprimer {name} ?'
-        last_auto_garden: 'Dernier passage : {date}'
-        no_connector: "Aucun connecteur n'alimente ce projet."
-        notifications: 'Notifications (Slack / Discord / Teams)'
-        notifications_lede: 'Recevez une alerte ciblée quand une question métier bloquante apparaît ou qu’une PR contredit une règle validée.'
-        project: Projet
-        restore: 'Restaurer le projet'
-        retype: 'Retaper {slug} pour confirmer'
-        retype_title: 'Retaper exactement « {slug} »'
-        webhook_configured: 'Webhook {format} configuré et chiffré.'
-        webhook_test: 'Tester le webhook'
-proposal:
-    apply: Appliquer
-    apply_rule: 'Valider et créer la règle'
-    apply_skill: 'Appliquer ce skill'
-    archives: 'Archive :'
-    auto_apply_button: 'Valider les signaux {threshold}–{max} ({count})'
-    axes: 'durabilité {durability}, réutilisation {reuse}, adéquation {fit}, risque {risk}'
-    back_to_grooming: 'Retour à la ruche'
-    choose_apply: 'Choisir et appliquer'
-    choose_pair: 'À départager'
-    col:
-        actions: Actions
-        proposal: Proposition
-        signal: Signal
-    edit: 'Modifier / détails'
-    empty: "Rien à valider. Les propositions arrivent avec {command}, l'outil MCP {tool}, l'extraction de règles depuis les documents, le jardinage et la vérification des mémoires."
-    empty_grooming: 'Toutes les propositions de cette ruche de grooming ont déjà été traitées.'
-    evidence: Preuve
-    evidence_source: 'Preuve et source'
-    excerpt: 'Extrait du document'
-    filter_grooming: 'Filtre ruche de grooming'
-    filter_kind: 'Filtrer par sorte'
-    grooming_chip: 'Ruche : {topic}'
-    keep: "Garder (l'autre est archivée) :"
-    keep_merge: "Garder (l'autre est fusionnée dedans puis archivée) :"
-    lede: "Ce que le LLM propose n'entre dans le graphe qu'une fois appliqué ici. Une mémoire remplacée ou retirée est archivée, pas supprimée."
-    lesson: 'Texte de la mémoire'
-    links: 'Liens proposés'
-    page: fiche
-    pending: '{count} en attente'
-    pending_project: '{count} en attente pour {name}'
-    proposed: Proposée
-    quick_apply: 'Valider rapidement'
-    reject: Rejeter
-    reject_confirm: 'Rejeter cette proposition ?'
-    reject_reason:
-        duplicate: 'Doublon déjà connu'
-        label: 'Raison du rejet'
-        outdated: 'Information obsolète'
-        placeholder: 'Raison (optionnel)…'
-        too_obvious: 'Trop évident / dans le code'
-        wrong: 'Inexact ou hors sujet'
-    replaces_text: 'Remplace le texte de :'
-    retract: 'Retirer :'
-    retract_memory: 'Retirer la mémoire'
-    retracts: Retire
-    score_label: Score
-    skill:
-        action_create: 'Nouveau skill'
-        action_update: 'Mise à jour'
-        previous: 'Voir le contenu actuel'
-    source:
-        conversation: conversation
-        diff: diff
-        file: fichier
-        review: revue
-    type: Type
-    updates: 'Met à jour'
-    verdict_label: Verdict
-    why: Pourquoi
-question:
-    empty: "Aucune question métier ouverte. Les questions apparaissent dès qu'une analyse des zones d'ombre détecte une ambiguïté sur une règle."
-    filter_severity: 'Filtrer par gravité'
-    lede: "Ambiguïtés détectées sur vos règles métier en attente de clarification. Chaque réponse est archivée et peut devenir une décision partagée avec les développeurs et leurs agents IA."
-rule:
-    editor:
-        link_code: 'Lier un fichier de code…'
-        link_doc: 'Lier un document source…'
-        saved: 'Règle enregistrée.'
-        statement: 'Énoncé de la règle'
-        statement_placeholder: 'Décrire la règle métier attendue, ses seuils et ses exceptions…'
-        title: 'Titre de la règle'
-    index:
-        drop_documents: 'Déposer des documents'
-        empty: 'Aucune règle métier'
-        empty_text: "Les règles viennent de l'extraction des documents métier du projet."
-        files_title: 'Fichiers liés, dont vérifiés'
-        filter_status: 'Filtrer par statut'
-        new: 'Nouvelle règle'
-        new_submit: 'Créer la règle'
-        new_text: 'Ajoutez une règle métier au projet : elle reçoit un identifiant RG automatique et pourra être reliée au code et aux documents.'
-        new_title: 'Nouvelle règle métier'
-        new_title_placeholder: 'ex. Remise plafonnée à 10 %'
-        none_in_status: 'Aucune règle dans ce statut.'
-        shadow_count: "{count, plural, one {# zone d'ombre} other {# zones d'ombre}}"
-        shadow_title: "Zones d'ombre à lever avec le métier"
-        validated: Validées
-        verified_count: '{count, plural, one {# vérifié} other {# vérifiés}}'
-    show:
-        analyse: Analyser
-        answer_label: 'Réponse métier'
-        answer_optional_placeholder: 'Réponse métier (optionnelle) : clarifier le comportement attendu…'
-        answer_placeholder: 'Saisir la réponse métier attendue…'
-        answer_submit: 'Enregistrer la réponse'
-        append_statement: "Ajouter à l'énoncé de la règle"
-        blocker: Bloquant
-        implemented_by: 'Implémentée par'
-        last_analysis: 'Dernière analyse le {date} ; réanalyser remplace la liste.'
-        major: Majeur
-        mentions: "Citée dans l'historique"
-        minor: Mineur
-        never_analysed: 'Jamais analysée : ce que la règle laisse deviner au développeur (hypothèses, termes ambigus, cas limites...).'
-        no_document: 'Aucun document ne définit cette règle.'
-        no_file: 'Aucun fichier de code relié à cette règle.'
-        reanalyse: Réanalyser
-        resolved: Résolue
-        resolved_history: '{count, plural, one {# réponse métier archivée} other {# réponses métier archivées}}'
-        save_decision: 'Enregistrer comme décision pour les agents IA'
-        shadow: "Zones d'ombre"
-        sources: Sources
-        unvalidate: 'Remettre à valider'
-        validate: 'Valider la règle'
-    source_documents: 'Documents sources'
-    validated: Validée
 toast:
     close: 'Fermer la notification'
     region: Notifications
-verdict:
-    conflict: 'Sources en conflit'
-    never: 'Jamais vérifiée'
-    refuted: Réfutée
-    title: 'Vérification contre le graphe'
-    unverified: 'Non vérifiable'
-    verified: Vérifiée
-
-studio:
-    flash:
-        created: 'Fichier « {name} » créé dans le Studio.'
-        empty_content: 'Le contenu ne peut pas être vide.'
-        invalid_kind: 'Type de fichier non reconnu.'
-        name_required: 'Donner un nom au fichier.'
-        saved: 'Fichier « {name} » enregistré.'
-    form:
-        create_submit: 'Créer le fichier'
-        description: 'Description (optionnel)'
-        description_placeholder: 'Ce que fait ce skill ou résumé du document…'
-        document_md: 'Document Markdown (.md)'
-        folder: 'Dossier (pour les documents uniquement)'
-        kind: 'Type de fichier'
-        name: Nom
-        name_placeholder: 'ex. revue-pr ou Architecture API'
-    group:
-        agents: agents
-        commands: commands
-        documents: documents
-        skills: skills
-    group_empty: 'Aucun fichier'
-    mode_edit: Éditeur
-    mode_preview: Aperçu
-    new_file: 'Nouveau fichier'
-    open_document: 'Ouvrir la fiche document'
-    search_placeholder: 'Rechercher un fichier…'
-    title: Studio
-    tree_label: 'Arborescence des fichiers du projet'
-    unsaved: '• Modifié'
-    view_mode: 'Mode d’édition'
-
-addon:
-    category:
-        factory: 'Software Factory'
-        integration: Intégration
-        knowledge: Connaissance
-        runner: Runner
-    code_graph:
-        description: 'Indexe le dépôt Git, cartographie les symboles et relie le code aux règles métier.'
-        name: 'Graphe de code'
-    factory:
-        description: 'Orchestre les sessions d’agents, les ruches multi-agents et les journaux d’exécution.'
-        name: 'Software Factory'
-    garden:
-        description: 'Maintient la base de connaissances propre : doublons, contradictions et règles obsolètes.'
-        name: Jardinage
-    scope:
-        both: 'Espace & Projet'
-        project: Projet
-        workspace: Espace
-    studio:
-        description: 'Éditeur intégré pour les documents Markdown, skills et fichiers d’agents du projet.'
-        name: Studio
-    webhooks:
-        description: 'Notifications temps réel vers Slack, Discord ou Microsoft Teams sur alertes et PR.'
-        name: 'Webhooks & alertes'
-
-marketplace:
-    action:
-        disable: Désactiver
-        enable: Activer
-    active_count: '{active}/{total} actifs'
-    categories_label: 'Catégories de modules'
-    category_all: Tous
-    empty:
-        text: 'Aucun module n’est enregistré dans cette catégorie pour le moment.'
-        title: 'Aucun module'
-    flash:
-        disabled: 'Module « {name} » désactivé.'
-        enabled: 'Module « {name} » activé.'
-        preset_applied: 'Profil « {preset} » appliqué.'
-    nav: Marketplace
-    override: Personnalisé
-    preset:
-        active: Actif
-        apply: Appliquer
-        business:
-            description: 'Mode léger centré métier : connaissances, règles, jardinage et alertes — masque Factory, Studio et Graphe de code.'
-            name: 'Pilote Métier'
-        factory:
-            description: 'Suite complète : active tous les modules dont Software Factory, Studio et Graphe de code.'
-            name: 'Software Factory'
-    presets_label: 'Profils rapides'
-    scope_label: 'Portée de configuration'
-    scope_workspace: 'Tout l’espace'
-    status:
-        active: Actif
-        inactive: Inactif
-    title: Marketplace
-    workspace_only: 'Niveau espace'
-
-grooming:
-    addon:
-        description: 'Débat multi-tours à 3 agents (Produit, Architecte, Critique) + synthèse Groomer pour détecter les angles morts et proposer des règles métier et mémoires.'
-        name: 'Ruche de grooming'
-    agent:
-        architect: 'Architecte Tech'
-        cartographe: Cartographe
-        critique: 'Critique & QA'
-        groomer: Groomer
-        product: 'Produit & Métier'
-    blockers_short: '{count, plural, =1 {1 bloquant} other {# bloquants}}'
-    col:
-        date: Date
-        proposals: Propositions
-        questions: Questions
-        readiness: Maturité
-        topic: Sujet
-    flash:
-        completed: 'Grooming « {topic} » terminé ({score} %) · {proposals, plural, =0 {aucune proposition} =1 {1 proposition créée} other {# propositions créées}} · {questions, plural, =0 {aucune question} =1 {1 question ouverte} other {# questions ouvertes}}.'
-        started: 'Ruche de grooming lancée sur « {topic} » ({rounds, plural, =1 {1 tour} other {# tours}} en arrière-plan).'
-        topic_required: 'Indiquer un sujet à analyser.'
-    form:
-        context: 'Contexte additionnel (optionnel)'
-        context_placeholder: 'Contraintes produit, extrait de ticket, périmètre envisagé…'
-        rounds: 'Tours de discussion'
-        rounds_1: '1 tour (rapide)'
-        rounds_2: '2 tours (recommandé)'
-        rounds_3: '3 tours (approfondi)'
-        submit: 'Lancer la ruche de grooming'
-        suggestions: 'Sujets suggérés :'
-        topic: 'Sujet ou fonctionnalité à groomer'
-        topic_placeholder: 'ex. Politique de remise panier, Facturation multi-devises…'
-    history:
-        count: '{count, plural, =1 {1 analyse} other {# analyses}}'
-        empty: 'Aucune analyse de grooming pour le moment. Lancer la ruche sur un sujet ci-dessus.'
-        title: 'Historique des analyses'
-    kpi:
-        agents: '{count, plural, =1 {1 prise de parole} other {# prises de parole}}'
-        blockers: '{count, plural, =0 {aucune question bloquante} =1 {1 question bloquante} other {# questions bloquantes}}'
-    launch:
-        title: 'Nouvelle analyse de grooming'
-    modal:
-        back: "Retour à l'historique"
-        body: 'Les 3 agents (Produit, Architecte, Critique) débattent sur « {topic} » en arrière-plan ({rounds, plural, =1 {1 tour} other {# tours}} + synthèse). Vous pouvez fermer cette fenêtre et revenir plus tard, la page se mettra à jour automatiquement.'
-        close: 'Fermer et suivre'
-        reopen: 'Voir la progression'
-        title: 'Ruche de grooming en cours'
-    nav: 'Ruche de grooming'
-    pipeline:
-        label: 'Débat à 3 agents'
-    proposal_status:
-        applied: Appliquée
-        pending: 'En attente'
-        rejected: Rejetée
-    readiness:
-        not_ready: 'Bloquants à lever'
-        partial: 'À affiner'
-        ready: 'Prêt pour implémentation'
-    round:
-        initial: 'Positions initiales'
-        label: 'Tour {round}/{total}'
-        refinement: 'Affinage & réponses croisées'
-        synthesis: 'Synthèse finale · Groomer'
-    rounds_badge: '{count, plural, =1 {1 tour} other {# tours}}'
-    severity:
-        blocking: Bloquant
-        important: Important
-        nice_to_have: Souhaitable
-    show:
-        agents_title: 'Débat de la ruche'
-        executive_summary: 'Synthèse exécutive'
-        input_context: 'Contexte fourni'
-        open_proposals: 'Ouvrir /proposals'
-        proposals_empty: 'Aucune nouvelle proposition générée (sujet déjà couvert ou déjà en attente).'
-        proposals_title: 'Propositions créées'
-        questions_empty: 'Aucune question ouverte identifiée.'
-        questions_title: 'Questions métier ouvertes'
-        readiness_label: 'Maturité : {score} %'
-        rerun: 'Relancer sur ce sujet'
-        review_in_proposals: 'Valider dans /proposals'
-        view_proposal: 'Voir dans /proposals'
-    status:
-        completed: Terminé
-        failed: Échec
-        running: 'En cours'
-        running_hint: 'Débat en cours ({done}/{total} étapes)…'
-    title: 'Ruche de grooming'

@@ -8,11 +8,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 enum ProposalKind: string implements TranslatableInterface
 {
     case Learning = 'learning';
-    case RuleDraft = 'rule_draft';
-    case SkillUpdate = 'skill_update';
     case Duplicate = 'duplicate';
     case Contradiction = 'contradiction';
-    case Refuted = 'refuted';
 
     public function trans(TranslatorInterface $translator, ?string $locale = null): string
     {

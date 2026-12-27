@@ -1,8 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
 export default class extends Controller {
-    static values = { url: String };
-
     handle(event) {
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
             event.preventDefault();
@@ -18,9 +16,6 @@ export default class extends Controller {
             event.preventDefault();
             input.focus();
             input.select();
-        } else if (this.urlValue) {
-            event.preventDefault();
-            window.location.assign(this.urlValue);
         }
     }
 

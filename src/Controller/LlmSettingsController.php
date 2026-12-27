@@ -7,12 +7,13 @@ use App\Form\LlmSettingsType;
 use App\Llm\LlmSettings;
 use App\Llm\ModelCheck;
 use App\Llm\ModelDirectory;
-use App\Message\ReindexNodes;
+use App\Message\ReindexMemories;
 use App\Security\ProjectScope;
 use App\Security\SecretBox;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,49 +49,35 @@ final class LlmSettingsController extends AbstractController
         }
 
         $form = $this->createForm(LlmSettingsType::class, [
+            'baseUrl' => $this->stored(LlmSettings::BASE_URL)?->getValue(),
             'chatModel' => $this->stored(LlmSettings::CHAT_MODEL)?->getValue(),
             'embeddingModel' => $this->stored(LlmSettings::EMBEDDING_MODEL)?->getValue(),
             'favoriteModels' => implode(',', $this->models->favorites()),
         ]);
         $form->handleRequest($request);
-        if ($form->isSubmitted() && $form->isValid()) {
+        if ($form->isSubmitted() && $form->isValid() && $this->answers($form)) {
+            $indexed = $this->settings->isConfigured() ? $this->settings->embeddingModel() : null;
             $key = trim((string) $form->get('apiKey')->getData());
-            $remove = '' === $key && true === $form->get('removeKey')->getData();
-            $chat = trim((string) $form->get('chatModel')->getData());
-            $embedding = trim((string) $form->get('embeddingModel')->getData());
-            $indexed = $this->settings->isConfigured('openrouter') ? $this->settings->embeddingModel() : null;
-
-            $error = null;
-            // Without a key to call with, the models are saved as they are.
-            if ('' !== $key || (!$remove && $this->settings->isConfigured('openrouter'))) {
-                $tried = '' === $key ? null : $key;
-                if (null !== $error = $this->modelCheck->chat('' === $chat ? $this->settings->defaultChatModel : $chat, $tried)) {
-                    $form->get('' === $key ? 'chatModel' : 'apiKey')->addError(new FormError($this->translator->trans('llm.refused_chat_key', ['error' => $error])));
-                } elseif (null !== $error = $this->modelCheck->embedding('' === $embedding ? $this->settings->defaultEmbeddingModel : $embedding, $tried)) {
-                    $form->get('embeddingModel')->addError(new FormError($this->translator->trans('llm.refused_embedding', ['error' => $error])));
-                }
+            if ('' !== $key) {
+                $this->store(LlmSettings::KEY, $this->secretBox->encrypt($key));
+            } elseif ($this->dropsKey($form)) {
+                $this->store(LlmSettings::KEY, null);
             }
-            if (null === $error) {
-                $this->store(LlmSettings::CHAT_MODEL, '' === $chat ? null : $chat);
-                $this->store(LlmSettings::EMBEDDING_MODEL, '' === $embedding ? null : $embedding);
-                $favorites = array_values(array_unique(array_filter(array_map('trim', explode(',', (string) $form->get('favoriteModels')->getData())))));
-                $this->store(ModelDirectory::FAVORITES, [] === $favorites ? null : json_encode($favorites, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES));
-                if ('' !== $key) {
-                    $this->store(LlmSettings::KEY, $this->secretBox->encrypt($key));
-                } elseif ($remove) {
-                    $this->store(LlmSettings::KEY, null);
-                }
-                $this->entityManager->flush();
-                $this->settings->reset();
-
-                $reindex = $this->settings->isConfigured('openrouter') && $indexed !== $this->settings->embeddingModel();
-                if ($reindex) {
-                    $this->bus->dispatch(new ReindexNodes());
-                }
-                $this->addFlash('success', new TranslatableMessage($reindex ? 'flash.llm.saved_reindex' : 'flash.llm.saved'));
-
-                return $this->redirectToRoute('llm_settings');
+            foreach (['baseUrl' => LlmSettings::BASE_URL, 'chatModel' => LlmSettings::CHAT_MODEL, 'embeddingModel' => LlmSettings::EMBEDDING_MODEL] as $field => $name) {
+                $this->store($name, trim((string) $form->get($field)->getData()) ?: null);
             }
+            $favorites = array_values(array_unique(array_filter(array_map(trim(...), explode(',', (string) $form->get('favoriteModels')->getData())))));
+            $this->store(ModelDirectory::FAVORITES, [] === $favorites ? null : json_encode($favorites, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES));
+            $this->entityManager->flush();
+            $this->settings->reset();
+
+            $reindex = $this->settings->isConfigured() && $indexed !== $this->settings->embeddingModel();
+            if ($reindex) {
+                $this->bus->dispatch(new ReindexMemories());
+            }
+            $this->addFlash('success', new TranslatableMessage($reindex ? 'flash.llm.saved_reindex' : 'flash.llm.saved'));
+
+            return $this->redirectToRoute('llm_settings');
         }
 
         return $this->render('settings/llm.html.twig', ['form' => $form, 'llm' => $this->settings], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
@@ -106,6 +93,54 @@ final class LlmSettingsController extends AbstractController
             'favorites' => $this->models->favorites(),
             'models' => 'chat' === $kind ? $this->models->chatModels() : $this->models->embeddingModels(),
         ]);
+    }
+
+    /**
+     * Tries what is about to be saved. Without a key OpenRouter cannot be called: its models are saved as they are.
+     *
+     * @param FormInterface<array<string, mixed>> $form
+     */
+    private function answers(FormInterface $form): bool
+    {
+        $baseUrl = $this->submittedBaseUrl($form);
+        $typed = trim((string) $form->get('apiKey')->getData());
+        $key = '' !== $typed ? $typed : ($this->dropsKey($form) ? '' : $this->settings->apiKey());
+        if ('' === $key && $this->settings->defaultBaseUrl === $baseUrl) {
+            return true;
+        }
+
+        $chat = trim((string) $form->get('chatModel')->getData()) ?: $this->settings->defaultChatModel;
+        if (null !== $error = $this->modelCheck->chat($chat, $baseUrl, $key)) {
+            $form->get('' === $typed ? 'chatModel' : 'apiKey')->addError(new FormError($this->translator->trans('llm.refused_chat_key', ['error' => $error])));
+
+            return false;
+        }
+        $embedding = trim((string) $form->get('embeddingModel')->getData()) ?: $this->settings->defaultEmbeddingModel;
+        if (null !== $error = $this->modelCheck->embedding($embedding, $baseUrl, $key)) {
+            $form->get('embeddingModel')->addError(new FormError($this->translator->trans('llm.refused_embedding', ['error' => $error])));
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * A key saved for one server is never sent to another.
+     *
+     * @param FormInterface<array<string, mixed>> $form
+     */
+    private function dropsKey(FormInterface $form): bool
+    {
+        return true === $form->get('removeKey')->getData() || $this->submittedBaseUrl($form) !== $this->settings->baseUrl();
+    }
+
+    /**
+     * @param FormInterface<array<string, mixed>> $form
+     */
+    private function submittedBaseUrl(FormInterface $form): string
+    {
+        return rtrim(trim((string) $form->get('baseUrl')->getData()) ?: $this->settings->defaultBaseUrl, '/');
     }
 
     private function stored(string $name): ?Setting

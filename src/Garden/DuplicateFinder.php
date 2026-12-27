@@ -4,10 +4,10 @@ namespace App\Garden;
 
 use App\Entity\Project;
 use App\Entity\Proposal;
-use App\Enum\NodeType;
 use App\Enum\ProposalKind;
 use App\Enum\ProposalStatus;
 use App\Llm\Chat;
+use App\Repository\MemoryRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -32,6 +32,7 @@ final class DuplicateFinder
     public function __construct(
         private readonly Chat $chat,
         private readonly EntityManagerInterface $entityManager,
+        private readonly MemoryRepository $memories,
     ) {
     }
 
@@ -40,16 +41,7 @@ final class DuplicateFinder
      */
     public function find(Project $project): array
     {
-        $memories = $this->entityManager->getConnection()->fetchAllKeyValue(
-            \sprintf(<<<'SQL'
-                SELECT m.id, m.label FROM node m
-                WHERE m.type = :memory AND COALESCE(m.metadata->>'status', 'active') = 'active'
-                  AND COALESCE(m.metadata->>'visibility', 'project') = 'project'
-                  AND EXISTS (SELECT 1 FROM node_project np WHERE np.node_id = m.id AND np.project_id = :project)
-                ORDER BY m.id LIMIT %d
-                SQL, self::MAX_MEMORIES),
-            ['memory' => NodeType::Memory->value, 'project' => $project->getId()],
-        );
+        $memories = $this->memories->sharedTexts($project, self::MAX_MEMORIES);
         $report = ['compared' => \count($memories), 'proposed' => 0, 'already_proposed' => 0];
         if (\count($memories) < 2) {
             return $report;

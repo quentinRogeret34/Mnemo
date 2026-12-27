@@ -1,3 +1,3 @@
-{% set labels = enum('App\\Enum\\MemoryType') %}
-{% set icons = {decision: 'lucide:gavel', convention: 'lucide:ruler', task_learning: 'lucide:graduation-cap', preference: 'lucide:sliders-horizontal'} %}
-<span class="memory-type memory-type--{{ type }}">{{ ux_icon(icons[type] ?? 'lucide:info') }}{{ labels.tryFrom(type) ? labels.tryFrom(type)|trans : type }}</span>
+{# type: value of App\Enum\MemoryType #}
+{% set icons = {decision: 'lucide:gavel', convention: 'lucide:ruler', task_learning: 'lucide:lightbulb', preference: 'lucide:sliders-horizontal', fact: 'lucide:info'} %}
+<span class="type type--{{ type }}">{{ ux_icon(icons[type] ?? 'lucide:info') }}{{ ('enum.memory_type.' ~ type)|trans }}</span>

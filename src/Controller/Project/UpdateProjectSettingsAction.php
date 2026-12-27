@@ -2,17 +2,12 @@
 
 namespace App\Controller\Project;
 
-use App\Entity\Connector;
 use App\Entity\Project;
 use App\Form\ProjectType;
 use App\Llm\LlmSettings;
 use App\Llm\ModelCheck;
-use App\Message\ReindexNodes;
+use App\Message\ReindexMemories;
 use App\Project\ProjectGroupAssigner;
-use App\Security\OAuth\OAuthClient;
-use App\Security\ProjectScope;
-use App\Security\SafeUrl;
-use App\Security\SecretBox;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -30,13 +25,10 @@ final class UpdateProjectSettingsAction extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly ProjectGroupAssigner $groupAssigner,
-        private readonly ProjectScope $projectScope,
-        private readonly OAuthClient $oauthClient,
         private readonly LlmSettings $llmSettings,
         private readonly ModelCheck $modelCheck,
         private readonly MessageBusInterface $bus,
         private readonly TranslatorInterface $translator,
-        private readonly SecretBox $secretBox,
     ) {
     }
 
@@ -44,7 +36,6 @@ final class UpdateProjectSettingsAction extends AbstractController
     {
         $form = $this->createForm(ProjectType::class, $project, [
             'groups' => $this->isGranted('ROLE_SUPER_ADMIN'),
-            'has_webhook' => $project->hasWebhook(),
         ]);
         if ($form->has('groups')) {
             $form->get('groups')->setData($this->groupAssigner->groupsOf($project));
@@ -53,7 +44,7 @@ final class UpdateProjectSettingsAction extends AbstractController
         $chatModel = $this->llmSettings->chatModel($project);
         $embeddingModel = $this->llmSettings->embeddingModel($project);
         $form->handleRequest($request);
-        $configured = $this->llmSettings->isConfigured('openrouter');
+        $configured = $this->llmSettings->isConfigured();
 
         if ($form->isSubmitted() && $form->isValid() && $configured) {
             if ($chatModel !== $this->llmSettings->chatModel($project) && null !== $error = $this->modelCheck->chat($this->llmSettings->chatModel($project))) {
@@ -64,26 +55,13 @@ final class UpdateProjectSettingsAction extends AbstractController
             }
         }
         if ($form->isSubmitted() && $form->isValid()) {
-            $rawWebhook = trim((string) $form->get('webhookUrl')->getData());
-            if ($form->get('clearWebhook')->getData()) {
-                $project->setWebhookUrlEncrypted(null);
-            } elseif ('' !== $rawWebhook) {
-                try {
-                    $safe = SafeUrl::requireHttps($rawWebhook);
-                    $project->setWebhookUrlEncrypted($this->secretBox->encrypt($safe));
-                } catch (\RuntimeException $exception) {
-                    $form->get('webhookUrl')->addError(new FormError($exception->getMessage()));
-                }
-            }
-        }
-        if ($form->isSubmitted() && $form->isValid()) {
             if ($form->has('groups')) {
                 $this->groupAssigner->sync($project, $form->get('groups')->getData());
             }
             $this->entityManager->flush();
             $reindex = $configured && $embeddingModel !== $this->llmSettings->embeddingModel($project);
             if ($reindex) {
-                $this->bus->dispatch(new ReindexNodes($project->getId()));
+                $this->bus->dispatch(new ReindexMemories($project->getId()));
             }
             $this->addFlash('success', new TranslatableMessage($reindex ? 'flash.project.updated_reindex' : 'flash.project.updated'));
 
@@ -97,9 +75,6 @@ final class UpdateProjectSettingsAction extends AbstractController
             'project' => $project,
             'form' => $form,
             'llm' => $this->llmSettings,
-            'connectors' => $this->entityManager->getRepository(Connector::class)->findBy(['project' => $project], ['name' => 'ASC']),
-            'github_oauth' => isset($this->oauthClient->enabled()['github']),
-            'scoped' => null !== $this->projectScope->slugs(),
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 }

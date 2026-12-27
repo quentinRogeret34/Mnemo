@@ -2,15 +2,9 @@
 
 {% block title %}{{ 'project.new'|trans }}{% endblock %}
 
-{% block crumbs %}
-    <a href="{{ path('project_index') }}">{{ 'nav.projects'|trans }}</a>
-    <span class="crumbs__sep" aria-hidden="true">/</span>
-    <span class="crumbs__current">{{ 'project.new'|trans }}</span>
-{% endblock %}
+{% block crumbs %}{{ include('_crumbs.html.twig', {label: 'project.new'|trans, project: null}) }}{% endblock %}
 
 {% block body %}
-    <div class="view-head">
-        <h1><twig:ux:icon name="lucide:plus" />{{ 'project.new'|trans }}</h1>
-    </div>
-    <button class="button button--primary" type="button" commandfor="project-new" command="show-modal"><twig:ux:icon name="lucide:plus" />{{ 'project.open_form'|trans }}</button>
+    <div class="page-head"><h1>{{ 'project.new'|trans }}</h1></div>
+    <button class="button button--primary" type="button" commandfor="project-new" command="show-modal">{{ 'project.open_form'|trans }}</button>
 {% endblock %}

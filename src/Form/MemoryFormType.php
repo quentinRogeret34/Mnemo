@@ -2,6 +2,7 @@
 
 namespace App\Form;
 
+use App\Entity\Memory;
 use App\Enum\MemoryType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -23,7 +24,7 @@ final class MemoryFormType extends AbstractType
             ->add('text', TextareaType::class, [
                 'label' => 'form.memory.text',
                 'attr' => ['placeholder' => 'form.memory.text_placeholder', 'rows' => 2],
-                'constraints' => [new NotBlank(message: 'memory.text.blank'), new Length(max: 1000, maxMessage: 'memory.text.too_long')],
+                'constraints' => [new NotBlank(message: 'memory.text.blank'), new Length(max: Memory::MAX_LENGTH, maxMessage: 'memory.text.too_long')],
             ])
             ->add('type', EnumType::class, [
                 'label' => 'form.memory.type',

@@ -9,12 +9,15 @@ use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\String\Slugger\SluggerInterface;
 
 /**
- * Which project an agent client works on, from what it sends: its slug, else the remote of its repository, else the
- * project with the longest repository path containing its working directory (same machine only).
- * A project out of the caller's reach does not exist for it.
+ * Which project an agent client works on, from what it sends: its slug, else the remote of its repository, else its
+ * working directory (same machine only). A directory never belongs to the project of a parent directory: a project
+ * opened once on a home directory would swallow every repository below it.
+ * An unknown project is accepted: it is created by what writes, and simply empty for what reads.
  */
 final class ProjectResolver
 {
+    private const RESERVED = 'new';
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly ProjectScope $projectScope,
@@ -28,9 +31,57 @@ final class ProjectResolver
      */
     public function find(string $cwd, string $slug = '', string $repository = ''): ?Project
     {
-        $project = $this->locate($cwd, $slug, $repository);
+        $project = $this->locate($cwd, $this->slug($slug), $this->normalize($repository));
 
-        return true === $project?->isArchived() ? null : $project;
+        return null === $project || $project->isArchived() || !$this->projectScope->allows($project) ? null : $project;
+    }
+
+    /**
+     * The project an agent names to read it. An unknown one, or one out of its reach, is an unsaved project without memory.
+     */
+    public function forReading(string $slug): Project
+    {
+        return $this->find('', $slug) ?? new Project($this->slug($slug), $slug, '');
+    }
+
+    /**
+     * The project found, else a new one named after the slug sent, else the repository, else the directory.
+     * Nothing is created for a project that exists but is archived or out of reach, nor for a caller that may not create.
+     *
+     * @return array{0: ?Project, 1: bool} the project, and whether this call created it
+     */
+    public function findOrCreate(string $cwd, string $slug = '', string $repository = ''): array
+    {
+        $slug = $this->slug($slug);
+        $repository = $this->normalize($repository);
+        $lock = null;
+        try {
+            if (null === $project = $this->locate($cwd, $slug, $repository)) {
+                if ('' === $slug.$repository.$cwd || !$this->mayCreate()) {
+                    return [null, false];
+                }
+                // Two sessions opened together on a new repository would both create it: looked for again once alone.
+                $lock = $this->lockFactory->createLock('project-create');
+                $lock->acquire(true);
+                $project = $this->locate($cwd, $slug, $repository);
+            }
+            if (null === $project) {
+                $project = $this->create($cwd, $slug, $repository);
+
+                return [$project, true];
+            }
+            if ($project->isArchived() || !$this->projectScope->allows($project)) {
+                return [null, false];
+            }
+            if ('' !== $slug && '' !== $repository && null === $project->getRepository() && null === $this->byRepository($repository)) {
+                $project->setRepository($repository);
+                $this->entityManager->flush();
+            }
+
+            return [$project, false];
+        } finally {
+            $lock?->release();
+        }
     }
 
     /**
@@ -57,7 +108,10 @@ final class ProjectResolver
 
     public function slug(string $name): string
     {
-        return $this->slugger->slug($name)->lower()->truncate(100)->toString();
+        $slug = trim($this->slugger->slug($name)->lower()->truncate(100)->toString(), '-');
+
+        // "/projects/new" is the creation form.
+        return self::RESERVED === $slug ? 'new-project' : $slug;
     }
 
     public function normalize(string $repository): string
@@ -68,106 +122,56 @@ final class ProjectResolver
     }
 
     /**
+     * Whatever its state and the rights of the caller, so that a project out of reach is not created a second time.
+     *
      * @phpstan-impure
      */
     private function locate(string $cwd, string $slug, string $repository): ?Project
     {
-        $projects = $this->entityManager->getRepository(Project::class);
         if ('' !== $slug) {
-            return $this->reachable($projects->findOneBy(['slug' => $slug]));
+            return $this->bySlug($slug);
         }
-
-        $repository = $this->normalize($repository);
-        if ('' !== $repository && null !== $project = $projects->findOneBy(['repository' => $repository])) {
-            return $this->reachable($project);
+        if ('' !== $repository && null !== $project = $this->byRepository($repository)) {
+            return $project;
         }
-
         $cwd = rtrim($cwd, '/');
         if ('' === $cwd) {
             return null;
         }
 
-        $found = null;
-        foreach ($projects->findAll() as $project) {
-            $root = rtrim($project->getRepositoryPath(), '/');
-            if ($this->projectScope->allows($project) && ('' !== $root && ($cwd === $root || str_starts_with($cwd, $root.'/'))) && \strlen($root) > \strlen((string) $found?->getRepositoryPath())) {
-                $found = $project;
-            }
-        }
+        $projects = $this->entityManager->getRepository(Project::class)->findBy(['repositoryPath' => [$cwd, $cwd.'/']], ['id' => 'ASC']);
 
-        return $found;
+        return array_find($projects, fn (Project $project): bool => $this->projectScope->allows($project) && ('' === $repository || null === $project->getRepository()));
     }
 
-    /**
-     * An unknown project is created, named after the slug sent, else the repository, else the directory.
-     * A key limited to some projects creates nothing, and an archived project is neither returned nor created again.
-     *
-     * @return array{0: ?Project, 1: bool} the project, and whether this call created it
-     */
-    public function findOrCreate(string $cwd, string $slug = '', string $repository = ''): array
+    private function create(string $cwd, string $slug, string $repository): Project
     {
-        $repository = $this->normalize($repository);
-        $projects = $this->entityManager->getRepository(Project::class);
-        $known = '' !== $repository && null !== $projects->findOneBy(['repository' => $repository]);
-        if (null !== $project = $this->locate($cwd, $slug, $repository)) {
-            if ($project->isArchived()) {
-                return [null, false];
-            }
-            // Only a project named by its slug takes the repository: one found by its path may be a part of a monorepo.
-            if ('' !== $slug && '' !== $repository && !$known && null === $project->getRepository()) {
-                $project->setRepository($repository);
-                $this->entityManager->flush();
-            }
-
-            return [$project, false];
-        }
-        if ($known || !$this->mayCreate()) {
-            return [null, false];
+        $segments = explode('/', '' === $repository ? rtrim($cwd, '/') : $repository);
+        $names = '' !== $slug ? [$slug] : array_filter([
+            $this->slug(end($segments)),
+            '' === $repository ? '' : $this->slug(implode('-', \array_slice($segments, -2))),
+        ]);
+        $names = [] === $names ? ['project'] : array_values($names);
+        $name = array_find($names, fn (string $name): bool => null === $this->bySlug($name));
+        for ($suffix = 2; null === $name; ++$suffix) {
+            $candidate = mb_substr($names[0], 0, 95).'-'.$suffix;
+            $name = null === $this->bySlug($candidate) ? $candidate : null;
         }
 
-        $lock = $this->lockFactory->createLock('project-create');
-        $lock->acquire(true);
-        try {
-            if (null !== $project = $this->locate($cwd, $slug, $repository)) {
-                return [$project->isArchived() ? null : $project, false];
-            }
-            foreach ($this->candidates($cwd, $slug, $repository) as $candidate) {
-                if (null !== $projects->findOneBy(['slug' => $candidate])) {
-                    continue;
-                }
-                $project = new Project($candidate, $candidate, mb_substr($cwd, 0, 1024));
-                $project->setRepository('' === $repository ? null : $repository);
-                $this->register($project);
+        $project = new Project($name, $name, mb_substr(rtrim($cwd, '/'), 0, 1024));
+        $project->setRepository('' === $repository || null !== $this->byRepository($repository) ? null : $repository);
+        $this->register($project);
 
-                return [$project, true];
-            }
-        } finally {
-            $lock->release();
-        }
-
-        return [null, false];
+        return $project;
     }
 
-    private function reachable(?Project $project): ?Project
+    private function bySlug(string $slug): ?Project
     {
-        return null !== $project && $this->projectScope->allows($project) ? $project : null;
+        return $this->entityManager->getRepository(Project::class)->findOneBy(['slug' => $slug]);
     }
 
-    /**
-     * @return list<string> slugs to try, in order
-     */
-    private function candidates(string $cwd, string $slug, string $repository): array
+    private function byRepository(string $repository): ?Project
     {
-        if ('' !== $slug) {
-            return $slug === $this->slug($slug) && 'new' !== $slug ? [$slug] : [];
-        }
-        if ('' !== $repository) {
-            $segments = explode('/', $repository);
-            $names = [$this->slug((string) end($segments)), $this->slug(implode('-', \array_slice($segments, -2)))];
-        } else {
-            $names = [$this->slug(basename($cwd))];
-        }
-
-        return array_values(array_unique(array_filter($names, static fn (string $name): bool => '' !== $name && 'new' !== $name)));
+        return $this->entityManager->getRepository(Project::class)->findOneBy(['repository' => $repository]);
     }
 }

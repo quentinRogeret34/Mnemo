@@ -107,24 +107,6 @@
             "config/packages/ai_generic_platform.yaml"
         ]
     },
-    "symfony/ai-open-router-platform": {
-        "version": "0.15",
-        "recipe": {
-            "repo": "github.com/symfony/recipes",
-            "branch": "main",
-            "version": "0.1",
-            "ref": "304a1318266967fa194ba62b139ee80637479bdf"
-        }
-    },
-    "symfony/ai-postgres-store": {
-        "version": "0.15",
-        "recipe": {
-            "repo": "github.com/symfony/recipes",
-            "branch": "main",
-            "version": "0.1",
-            "ref": "f8eb18e2a912725d85813c1b978926be99717e2b"
-        }
-    },
     "symfony/asset-mapper": {
         "version": "8.1",
         "recipe": {
@@ -343,9 +325,6 @@
             "version": "7.0",
             "ref": "0df5844274d871b37fc3816c57a768ffc60a43a5"
         }
-    },
-    "symfony/ux-dropzone": {
-        "version": "v3.7.0"
     },
     "symfony/ux-icons": {
         "version": "3.7",

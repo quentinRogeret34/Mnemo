@@ -3,13 +3,12 @@
 namespace App\Tests;
 
 use App\Llm\LlmSettings;
-use Symfony\AI\Platform\Model;
-use Symfony\AI\Platform\Test\MockPlatformFactory;
-use Symfony\Component\DependencyInjection\ServiceLocator;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
 /**
- * Replaces the configured LLM platform with a scripted one. Call it before the first service using the LLM is built;
- * in a WebTestCase, disable the kernel reboot so the replacement survives between requests.
+ * Answers in place of the LLM server; every text gets the same embedding. Call it before the first service using the LLM is built; in a WebTestCase, disable
+ * the kernel reboot so that the replacement survives between requests.
  */
 trait LlmTestTrait
 {
@@ -21,23 +20,18 @@ trait LlmTestTrait
      */
     private function scriptLlm(\Closure $answer): void
     {
-        $platform = MockPlatformFactory::createPlatform(function (Model $model, array|string|object $input) use ($answer): string {
-            \assert(\is_array($input));
-            $system = $input['messages'][0]['content'];
-            $user = $input['messages'][1]['content'];
-            $this->llmCalls[] = ['system' => $system, 'user' => $user, 'model' => $model->getName()];
+        $client = new MockHttpClient(function (string $method, string $url, array $options) use ($answer): JsonMockResponse {
+            if (str_ends_with($url, '/embeddings')) {
+                return new JsonMockResponse(['data' => [['embedding' => [0.1, 0.2], 'index' => 0]]]);
+            }
+            $request = json_decode($options['body'], true, flags: \JSON_THROW_ON_ERROR);
+            $system = $request['messages'][0]['content'];
+            $user = $request['messages'][1]['content'];
+            $this->llmCalls[] = ['system' => $system, 'user' => $user, 'model' => $request['model']];
 
-            return json_encode($answer($system, $user), \JSON_THROW_ON_ERROR);
+            return new JsonMockResponse(['choices' => [['message' => ['role' => 'assistant', 'content' => json_encode($answer($system, $user), \JSON_THROW_ON_ERROR)], 'finish_reason' => 'stop']]]);
         });
-
-        self::getContainer()->set(LlmSettings::class, new LlmSettings(
-            new ServiceLocator(['openrouter' => static fn () => $platform]),
-            'openrouter',
-            'test-model',
-            'openrouter',
-            'test-embedding',
-            'test-key',
-        ));
+        self::getContainer()->set(LlmSettings::class, new LlmSettings('https://llm.test/v1', 'test-key', 'test-model', 'test-embedding', $client));
     }
 
     private function forbidLlm(): void

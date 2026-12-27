@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+    <head>
+        {{ include('_head_common.html.twig') }}
+        <title>{% block title %}{% endblock %} · {{ 'app.name'|trans }}</title>
+        {{ importmap('app') }}
+    </head>
+    <body data-controller="busy" data-action="submit@window->busy#mark pageshow@window->busy#reset">
+        <div class="auth">
+            <main class="auth__main">
+                <a class="workspace" href="{{ path('login') }}">{{ include('_mark.html.twig') }}{{ 'app.name'|trans }}</a>
+                <div class="auth__form">{% block body %}{% endblock %}</div>
+                <footer class="auth__foot"><a href="https://github.com/quentinRogeret34/Mnemo" target="_blank" rel="noopener">{{ 'nav.source'|trans }}</a></footer>
+            </main>
+            <aside class="auth__aside sweep"><p>{{ 'login.aside'|trans }}</p></aside>
+        </div>
+    </body>
+</html>

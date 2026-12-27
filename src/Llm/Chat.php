@@ -9,7 +9,7 @@ use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\TextResult;
 
 /**
- * One chat call that answers with a JSON object, on the configured platform and model.
+ * One chat call that answers with a JSON object, on the configured server and model.
  */
 final class Chat
 {
@@ -30,11 +30,11 @@ final class Chat
      */
     public function ask(string $system, string $user, array $schema, ?Project $project = null, ?string $model = null): array
     {
-        if (!$this->settings->isConfigured($this->settings->chatPlatform)) {
-            throw new LlmUnavailable($this->settings->chatPlatform);
+        if (!$this->settings->isConfigured()) {
+            throw new LlmUnavailable();
         }
 
-        $result = $this->settings->platform($this->settings->chatPlatform)->invoke(
+        $result = $this->settings->chatPlatform()->invoke(
             $model ?? $this->settings->chatModel($project),
             new MessageBag(
                 Message::forSystem($system."\n\nRéponds uniquement par un objet JSON conforme au schéma demandé, sans texte autour."),

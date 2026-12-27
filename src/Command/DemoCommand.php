@@ -11,7 +11,7 @@ use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[AsCommand(name: 'app:demo', description: 'Load (or remove with --clear) the demo documents, rules, memories and proposals; without a project, into the "acme-shop" demo project with its code graph')]
+#[AsCommand(name: 'app:demo', description: 'Load (or remove with --clear) the demo memories and proposals; without a project, into the "acme-shop" demo project')]
 final class DemoCommand
 {
     public function __construct(
@@ -30,7 +30,7 @@ final class DemoCommand
         $projectEntity = $this->entityManager->getRepository(Project::class)->findOneBy(['slug' => $project]);
         if (null === $projectEntity && DemoData::PROJECT === $project && !$clear) {
             $projectEntity = $this->demoData->createProject();
-            $io->note('Project "Acme Shop" created with the code graph of a fictional Symfony shop.');
+            $io->note('Project "Acme Shop" created.');
         }
         if (null === $projectEntity) {
             $io->error(\sprintf('Project "%s" not found.', $project));
@@ -45,10 +45,7 @@ final class DemoCommand
         }
 
         $result = $this->demoData->load($projectEntity);
-        if ([] !== $result['missing_files']) {
-            $io->warning(\sprintf('Code files not in the graph, links skipped: %s', implode(', ', $result['missing_files'])));
-        }
-        $io->success(\sprintf('Demo loaded: %d documents, %d rules, %d memories, %d proposals to review, %d rule-to-code links.', $result['documents'], $result['rules'], $result['memories'], $result['proposals'], $result['code_links']));
+        $io->success(\sprintf('Demo loaded: %d memories, %d proposals to review.', $result['memories'], $result['proposals']));
 
         return Command::SUCCESS;
     }

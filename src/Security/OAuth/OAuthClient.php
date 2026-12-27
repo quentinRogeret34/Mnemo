@@ -44,75 +44,22 @@ final class OAuthClient
         return array_intersect_key(self::LABELS, $this->providers);
     }
 
-    /**
-     * @param string|null $scope         what to ask instead of the sign-in scope, e.g. "repo" to read the repositories
-     * @param string|null $codeChallenge optional PKCE S256 code challenge
-     */
-    public function authorizeUrl(string $provider, string $redirectUri, string $state, ?string $scope = null, ?string $codeChallenge = null): string
-    {
-        $config = $this->provider($provider);
-        $params = ['client_id' => $config['id'], 'redirect_uri' => $redirectUri, 'response_type' => 'code', 'scope' => $scope ?? $config['scope'], 'state' => $state];
-        if (null !== $codeChallenge) {
-            $params += ['code_challenge' => $codeChallenge, 'code_challenge_method' => 'S256'];
-        }
-
-        return $config['authorize'].'?'.http_build_query($params);
-    }
-
-    public function accessToken(string $provider, string $code, string $redirectUri, ?string $codeVerifier = null): string
-    {
-        return $this->accessTokenBundle($provider, $code, $redirectUri, $codeVerifier)->accessToken;
-    }
-
-    public function accessTokenBundle(string $provider, string $code, string $redirectUri, ?string $codeVerifier = null): OAuthTokenBundle
-    {
-        $config = $this->provider($provider);
-        $body = ['client_id' => $config['id'], 'client_secret' => $config['secret'], 'code' => $code, 'redirect_uri' => $redirectUri, 'grant_type' => 'authorization_code'];
-        if (null !== $codeVerifier) {
-            $body['code_verifier'] = $codeVerifier;
-        }
-
-        return $this->exchangeToken($config['token'], $body);
-    }
-
-    public function refreshAccessToken(string $provider, #[\SensitiveParameter] string $refreshToken): OAuthTokenBundle
+    public function authorizeUrl(string $provider, string $redirectUri, string $state, string $codeChallenge): string
     {
         $config = $this->provider($provider);
 
-        return $this->exchangeToken($config['token'], [
+        return $config['authorize'].'?'.http_build_query([
             'client_id' => $config['id'],
-            'client_secret' => $config['secret'],
-            'grant_type' => 'refresh_token',
-            'refresh_token' => $refreshToken,
+            'redirect_uri' => $redirectUri,
+            'response_type' => 'code',
+            'scope' => $config['scope'],
+            'state' => $state,
+            'code_challenge' => $codeChallenge,
+            'code_challenge_method' => 'S256',
         ]);
     }
 
-    /**
-     * @param array<string, string> $body
-     */
-    private function exchangeToken(string $endpoint, array $body): OAuthTokenBundle
-    {
-        $data = $this->httpClient->request('POST', $endpoint, [
-            'timeout' => self::TIMEOUT,
-            'headers' => ['Accept' => 'application/json'],
-            'body' => $body,
-        ])->toArray();
-
-        $accessToken = \is_string($data['access_token'] ?? null) && '' !== $data['access_token']
-            ? $data['access_token']
-            : throw new \RuntimeException('Le fournisseur n\'a pas délivré de jeton.');
-
-        $refreshToken = \is_string($data['refresh_token'] ?? null) && '' !== $data['refresh_token']
-            ? $data['refresh_token']
-            : null;
-        $expiresAt = is_numeric($data['expires_in'] ?? null) && (int) $data['expires_in'] > 0
-            ? time() + (int) $data['expires_in']
-            : null;
-
-        return new OAuthTokenBundle($accessToken, $refreshToken, $expiresAt);
-    }
-
-    public function profile(string $provider, string $code, string $redirectUri, ?string $codeVerifier = null): OAuthProfile
+    public function profile(string $provider, string $code, string $redirectUri, #[\SensitiveParameter] string $codeVerifier): OAuthProfile
     {
         $token = $this->accessToken($provider, $code, $redirectUri, $codeVerifier);
 
@@ -122,6 +69,25 @@ final class OAuthClient
             'google' => $this->google($token),
             default => throw new \InvalidArgumentException(\sprintf('Unknown sign-in provider "%s".', $provider)),
         };
+    }
+
+    private function accessToken(string $provider, string $code, string $redirectUri, #[\SensitiveParameter] string $codeVerifier): string
+    {
+        $config = $this->provider($provider);
+        $token = $this->httpClient->request('POST', $config['token'], [
+            'timeout' => self::TIMEOUT,
+            'headers' => ['Accept' => 'application/json'],
+            'body' => [
+                'client_id' => $config['id'],
+                'client_secret' => $config['secret'],
+                'code' => $code,
+                'redirect_uri' => $redirectUri,
+                'grant_type' => 'authorization_code',
+                'code_verifier' => $codeVerifier,
+            ],
+        ])->toArray()['access_token'] ?? null;
+
+        return \is_string($token) && '' !== $token ? $token : throw new \RuntimeException('Le fournisseur n\'a pas délivré de jeton.');
     }
 
     private function github(string $token): OAuthProfile

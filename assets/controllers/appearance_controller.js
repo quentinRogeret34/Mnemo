@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { option, setOption, setScheme, storedScheme, systemScheme } from '../appearance.js';
 
-const DEFAULTS = { accent: 'encre', 'text-size': 'normal' };
+const DEFAULTS = { accent: 'blue', 'text-size': 'normal' };
 
 export default class extends Controller {
     static targets = ['system'];
@@ -29,7 +29,7 @@ export default class extends Controller {
     }
 
     check(name, value) {
-        const input = this.element.querySelector(`input[name="${name}"][value="${CSS.escape(value)}"]`);
+        const input = this.element.querySelector(`input[name="${name}"][value="${CSS.escape(value)}"]`) ?? this.element.querySelector(`input[name="${name}"][value="${DEFAULTS[name]}"]`);
         if (input) {
             input.checked = true;
         }

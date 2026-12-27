@@ -1,8 +1,7 @@
-{% props title, text = null %}
-<div{{ attributes.defaults({class: 'empty-state'}) }}>
-    <span class="empty-state__icon">{% block icon %}<twig:ux:icon name="lucide:inbox" />{% endblock %}</span>
-    <p class="empty-state__title">{{ title }}</p>
-    {% if text %}<p class="empty-state__text">{{ text }}</p>{% endif %}
-    {% block content %}{% endblock %}
-    <div class="empty-state__actions">{% block actions %}{% endblock %}</div>
-</div>
+{% props title, text %}
+<section{{ attributes.defaults({class: 'empty'}) }}>
+    <div class="empty__band sweep" aria-hidden="true"></div>
+    <h2 class="empty__title">{{ title }}</h2>
+    <p class="empty__text">{{ text }}</p>
+    <div class="empty__actions">{% block content %}{% endblock %}</div>
+</section>

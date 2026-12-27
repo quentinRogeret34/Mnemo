@@ -1,11 +1,10 @@
 doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
-        # The "default" table belongs to the ai.store.postgres.default store (ai:store:setup).
-        # DBAL introspects its vector column before applying schema_filter, hence the mapping type.
-        # "default" is a reserved word, so DBAL passes the name to the filter quoted.
-        # node_embedding holds a pgvector column Doctrine cannot map: its migration is written by hand.
-        schema_filter: '~^(?!"?default"?$)(?!node_embedding$)~'
+        # memory_embedding holds a pgvector column Doctrine cannot map: its migration is written by hand.
+        # DBAL introspects the column before applying schema_filter, hence the mapping type.
+        # The schema v1 keeps the tables of V1 that have no equivalent; nothing reads it.
+        schema_filter: '~^(?!memory_embedding$)(?!"?v1"?\.)~'
         mapping_types:
             vector: string
 

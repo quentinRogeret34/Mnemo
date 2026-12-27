@@ -5,9 +5,8 @@ framework:
             async: '%env(MESSENGER_TRANSPORT_DSN)%'
             failed: 'doctrine://default?queue_name=failed&auto_setup=0'
         routing:
-            App\Message\SyncConnector: async
-            App\Message\IndexNode: async
-            App\Message\ReindexNodes: async
+            App\Message\IndexMemory: async
+            App\Message\ReindexMemories: async
             App\Message\GardenProject: async
 
 when@test:

@@ -3,15 +3,17 @@
 namespace App\Security;
 
 use App\Entity\ApiKey;
-use App\Entity\Node;
+use App\Entity\Memory;
+use App\Entity\Project;
 use App\Entity\User;
 use App\Entity\UserGroup;
 use App\Enum\MemoryVisibility;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
- * Who sees a memory. Its metadata holds "visibility" (project by default, group or private), "owner_id" and "group_id".
- * A project memory follows the project; a group memory is for the members of one group; a private one for its author.
+ * Who sees a memory: a project memory follows its projects, a group memory is for the members of one group, a private
+ * one for its author. A caller limited to some projects only sees what is attached to them, and the private or group
+ * memories of its owner attached to no project.
  * Super admins, and anything running without a login (local machine, console, worker), see every memory.
  */
 final class MemoryAccess
@@ -23,23 +25,30 @@ final class MemoryAccess
     }
 
     /**
-     * SQL condition on a memory node, to append to every query that lists memories. Only integers are inlined.
+     * SQL condition on the memory table, to append to every query that lists memories. Only integers are inlined.
      */
     public function sql(string $alias): string
     {
         if (!$this->isRestricted()) {
             return 'TRUE';
         }
-        $shared = "COALESCE({$alias}.metadata->>'visibility', 'project') = 'project'";
-        $viewer = $this->projectScope->viewer();
-        if (null === $viewer) {
-            return "({$shared})";
+
+        $audience = $alias.".visibility = 'project'";
+        if (null !== $viewer = $this->projectScope->viewer()) {
+            $audience .= \sprintf(
+                " OR (%1\$s.visibility = 'private' AND %1\$s.owner_id = %2\$d) OR (%1\$s.visibility = 'group' AND %1\$s.group_id IN (%3\$s))",
+                $alias, $viewer->getId(), self::ids($viewer->getGroups()->getValues()),
+            );
         }
-        $groups = implode(', ', [0, ...$viewer->getGroups()->map(static fn (UserGroup $group): int => (int) $group->getId())->getValues()]);
+        $projects = $this->projectScope->reachable();
+        if (null === $projects) {
+            return "({$audience})";
+        }
 
         return \sprintf(
-            "(%s OR (%s.metadata->>'visibility' = 'private' AND (%2\$s.metadata->>'owner_id')::int = %d) OR (%2\$s.metadata->>'visibility' = 'group' AND (%2\$s.metadata->>'group_id')::int IN (%s)))",
-            $shared, $alias, (int) $viewer->getId(), $groups,
+            "((%1\$s) AND (EXISTS (SELECT 1 FROM memory_project reach WHERE reach.memory_id = %2\$s.id AND reach.project_id IN (%3\$s))
+              OR (%2\$s.visibility <> 'project' AND NOT EXISTS (SELECT 1 FROM memory_project reach WHERE reach.memory_id = %2\$s.id))))",
+            $audience, $alias, self::ids($projects),
         );
     }
 
@@ -48,43 +57,63 @@ final class MemoryAccess
      */
     public function sharedSql(string $alias): string
     {
-        return "COALESCE({$alias}.metadata->>'visibility', 'project') = 'project'";
+        return $alias.".visibility = 'project'";
     }
 
-    public function canSee(Node $memory): bool
+    public function canSee(Memory $memory): bool
     {
         if (!$this->isRestricted()) {
             return true;
         }
-        $metadata = $memory->getMetadata();
         $viewer = $this->projectScope->viewer();
-        $visible = match (MemoryVisibility::tryFrom((string) ($metadata['visibility'] ?? 'project'))) {
-            MemoryVisibility::Personal => null !== $viewer && (int) ($metadata['owner_id'] ?? 0) === $viewer->getId(),
-            MemoryVisibility::Group => null !== $viewer && $viewer->getGroups()->exists(static fn (int $key, UserGroup $group): bool => $group->getId() === (int) ($metadata['group_id'] ?? 0)),
-            default => true,
+        $visible = match ($memory->getVisibility()) {
+            MemoryVisibility::Project => true,
+            MemoryVisibility::Personal => null !== $viewer && $memory->getOwner()?->getId() === $viewer->getId(),
+            MemoryVisibility::Group => self::isMember($viewer, $memory->getGroup()),
         };
+        if (!$visible || null === $this->projectScope->reachable()) {
+            return $visible;
+        }
 
-        return $visible && $this->projectScope->allowsNode($memory);
+        return $memory->getProjects()->isEmpty()
+            ? MemoryVisibility::Project !== $memory->getVisibility()
+            : $memory->getProjects()->exists(fn (int $key, Project $project): bool => $this->projectScope->allows($project));
     }
 
     /**
-     * Metadata for a memory the caller creates. A group must be one of the caller's; a private memory needs an author.
-     *
-     * @return array<string, mixed>
+     * Whether the caller reaches every project of the memory: withdrawing it takes it away from all of them.
      */
-    public function metadataFor(MemoryVisibility $visibility, ?int $groupId = null): array
+    public function canRemove(Memory $memory): bool
+    {
+        return $this->canSee($memory) && $memory->getProjects()->forAll(fn (int $key, Project $project): bool => $this->projectScope->allows($project));
+    }
+
+    /**
+     * Sets who sees a memory the caller writes. A group must be one of the caller's; a private memory needs an author.
+     */
+    public function share(Memory $memory, MemoryVisibility $visibility, ?UserGroup $group = null): void
     {
         $viewer = $this->projectScope->viewer();
-        $owner = null === $viewer ? [] : ['owner_id' => $viewer->getId()];
+        if (MemoryVisibility::Personal === $visibility && null === $viewer) {
+            throw new \InvalidArgumentException('Une mémoire privée a besoin d\'un auteur : se connecter, ou utiliser une clé d\'API rattachée à un utilisateur.');
+        }
+        if (MemoryVisibility::Group === $visibility && (null === $group || (null !== $viewer && !$viewer->isSuperAdmin() && !self::isMember($viewer, $group)))) {
+            throw new \InvalidArgumentException('Choisir un de ses groupes pour une mémoire de groupe.');
+        }
+        $memory->share($visibility, $viewer, $group);
+    }
 
-        return match ($visibility) {
-            MemoryVisibility::Project => $owner,
-            MemoryVisibility::Personal => null === $viewer
-                ? throw new \InvalidArgumentException('Une mémoire privée a besoin d\'un auteur : se connecter, ou utiliser une clé d\'API rattachée à un utilisateur.') : $owner + ['visibility' => MemoryVisibility::Personal->value],
-            MemoryVisibility::Group => null !== $groupId && (null === $viewer || $viewer->isSuperAdmin() || $viewer->getGroups()->exists(static fn (int $key, UserGroup $group): bool => $group->getId() === $groupId))
-                ? $owner + ['visibility' => MemoryVisibility::Group->value, 'group_id' => $groupId]
-                : throw new \InvalidArgumentException('Choisir un de ses groupes pour une mémoire de groupe.'),
-        };
+    private static function isMember(?User $viewer, ?UserGroup $group): bool
+    {
+        return null !== $group && null !== $viewer && $viewer->getGroups()->exists(static fn (int $key, UserGroup $own): bool => $own->getId() === $group->getId());
+    }
+
+    /**
+     * @param list<Project|UserGroup> $entities
+     */
+    private static function ids(array $entities): string
+    {
+        return implode(', ', [0, ...array_map(static fn (Project|UserGroup $entity): int => (int) $entity->getId(), $entities)]);
     }
 
     private function isRestricted(): bool

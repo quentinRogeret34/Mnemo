@@ -1,0 +1,12 @@
+{# projects: projects to choose from ; selected: slugs already allowed, empty for every project #}
+{% set selected = selected|map(slug => slug)|join('|')|split('|')|filter(slug => slug != '') %}
+<fieldset data-controller="key-projects">
+    <legend class="form-label">{{ 'keys.projects'|trans }}</legend>
+    <label class="check"><input type="checkbox" name="all_projects" value="1" {{ selected is empty ? 'checked' }} data-key-projects-target="all" data-action="change->key-projects#toggleAll"> {{ 'keys.all_projects'|trans }}</label>
+    <div class="choices">
+        {% for project in projects %}
+            <label class="check"><input type="checkbox" name="projects[]" value="{{ project.slug }}" {{ project.slug in selected ? 'checked' }} data-key-projects-target="project" data-action="change->key-projects#toggleProject"> {{ project.name }}</label>
+        {% endfor %}
+    </div>
+    <p class="help-text">{{ 'keys.projects_help'|trans }}</p>
+</fieldset>

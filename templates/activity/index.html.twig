@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'nav.activity'|trans }}{{ project ? ' · ' ~ project.name }}{% endblock %}
+
+{% block crumbs %}{{ include('_crumbs.html.twig', {label: 'nav.activity'|trans}) }}{% endblock %}
+
+{% block body %}
+    {% set state = {project: project ? project.slug : null, q: q ?: null}|filter(v => v is not null) %}
+
+    <div class="page-head">
+        <h1>{{ 'nav.activity'|trans }}</h1>
+        <span class="page-head__count">{{ 'activity.calls'|trans({count: calls.total}) }}</span>
+    </div>
+
+    <form class="toolbar" method="get" action="{{ path('activity') }}" role="search" data-controller="autosubmit">
+        {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+        <div class="search">
+            <input class="input" type="search" name="q" value="{{ q }}" placeholder="{{ 'activity.search'|trans }}" aria-label="{{ 'activity.search'|trans }}" data-search-input>
+            <button class="icon-button" type="submit" aria-label="{{ 'common.filter'|trans }}">{{ ux_icon('lucide:search') }}</button>
+        </div>
+        <select class="select" name="project" aria-label="{{ 'memory.index.project'|trans }}" data-action="autosubmit#submit">
+            <option value="">{{ 'nav.all_projects'|trans }}</option>
+            {% for item in projects %}<option value="{{ item.slug }}" {{ project and project.id == item.id ? 'selected' }}>{{ item.name }}</option>{% endfor %}
+        </select>
+        <nav class="tabs" aria-label="{{ 'activity.filter_kind'|trans }}">
+            <a href="{{ path('activity', state) }}" {% if kind is null %}aria-current="page"{% endif %}>{{ 'common.all'|trans }}</a>
+            {% for item in kinds %}<a href="{{ path('activity', state|merge({kind: item})) }}" {% if kind == item %}aria-current="page"{% endif %}>{{ ('activity.kind.' ~ item)|trans }}</a>{% endfor %}
+        </nav>
+    </form>
+
+    {% if calls.items is not empty %}
+        {{ include('activity/_calls.html.twig', {calls: calls.items}) }}
+    {% elseif kind or q %}
+        <p class="empty-line">{{ 'activity.no_match'|trans }}</p>
+    {% else %}
+        <twig:EmptyState title="{{ 'activity.empty'|trans }}" text="{{ 'activity.empty_text'|trans }}">
+            <a class="button" href="{{ path('wiki') }}#plugin">{{ 'memory.index.connect_agent'|trans }}</a>
+        </twig:EmptyState>
+    {% endif %}
+    {{ include('_pager.html.twig', {page: calls}) }}
+{% endblock %}

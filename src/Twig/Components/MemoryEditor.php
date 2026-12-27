@@ -2,13 +2,9 @@
 
 namespace App\Twig\Components;
 
-use App\Entity\Edge;
-use App\Entity\Node;
+use App\Entity\Memory;
 use App\Entity\Project;
 use App\Enum\MemoryType;
-use App\Enum\NodeType;
-use App\Graph\KnowledgeReader;
-use App\Memory\MemoryStore;
 use App\Security\MemoryAccess;
 use App\Security\ProjectScope;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,7 +22,7 @@ final class MemoryEditor
     use DefaultActionTrait;
 
     #[LiveProp]
-    public Node $memory;
+    public Memory $memory;
 
     #[LiveProp(writable: true)]
     public string $text = '';
@@ -35,7 +31,7 @@ final class MemoryEditor
     public string $type = '';
 
     #[LiveProp(writable: true)]
-    public string $linkQuery = '';
+    public string $newFile = '';
 
     /**
      * Decision record, shown for decisions only: context, decision, alternatives, consequences.
@@ -51,20 +47,16 @@ final class MemoryEditor
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly KnowledgeReader $knowledgeReader,
-        private readonly MemoryStore $memoryStore,
         private readonly MemoryAccess $memoryAccess,
         private readonly ProjectScope $projectScope,
     ) {
     }
 
-    public function mount(Node $memory): void
+    public function mount(Memory $memory): void
     {
         $this->memory = $memory;
         $this->guard();
-        $this->text = $memory->getLabel();
-        $this->type = $memory->getMetadata()['type'];
-        $this->adr = $this->storedAdr();
+        $this->reset();
     }
 
     /**
@@ -73,16 +65,16 @@ final class MemoryEditor
     #[PostHydrate]
     public function guard(): void
     {
-        if (NodeType::Memory !== $this->memory->getType() || !$this->memoryAccess->canSee($this->memory)) {
+        if (!$this->memoryAccess->canSee($this->memory)) {
             throw new NotFoundHttpException('Memory not found.');
         }
     }
 
     public function isDirty(): bool
     {
-        return trim($this->text) !== $this->memory->getLabel()
-            || $this->type !== $this->memory->getMetadata()['type']
-            || (MemoryType::Decision->value === $this->type && array_map('trim', $this->adr) !== $this->storedAdr());
+        return trim($this->text) !== $this->memory->getText()
+            || $this->type !== $this->memory->getType()->value
+            || (MemoryType::Decision->value === $this->type && array_map(trim(...), $this->adr) !== $this->storedRecord());
     }
 
     /**
@@ -110,34 +102,18 @@ final class MemoryEditor
     }
 
     /**
-     * @return list<array<string, mixed>>
-     */
-    public function getLinks(): array
-    {
-        return $this->knowledgeReader->memoryLinks($this->memory);
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    public function getLinkables(): array
-    {
-        return $this->knowledgeReader->memoryLinkables($this->memory, $this->linkQuery);
-    }
-
-    /**
-     * @return list<array{event: string, text: string, previous?: string, at: string}>
+     * @return list<array{event: string, text: string, previous?: string, replacement?: string, at: string}>
      */
     public function getHistory(): array
     {
-        return array_reverse($this->memory->getMetadata()['history'] ?? []);
+        return array_reverse($this->memory->getHistory());
     }
 
     #[LiveAction]
     public function save(): void
     {
         $text = trim($this->text);
-        if ('' === $text || mb_strlen($text) > 1000) {
+        if ('' === $text || mb_strlen($text) > Memory::MAX_LENGTH) {
             $this->error = 'memory.editor.length';
 
             return;
@@ -149,65 +125,56 @@ final class MemoryEditor
             return;
         }
 
-        $this->memoryStore->update($this->memory, $text, $type);
+        $this->memory->edit($text, $type);
         if (MemoryType::Decision === $type) {
-            $this->memoryStore->setAdr($this->memory, array_map('strval', $this->adr));
+            $this->memory->setDecisionRecord(array_map(strval(...), $this->adr));
         }
         $this->entityManager->flush();
-        $this->text = $this->memory->getLabel();
-        $this->adr = $this->storedAdr();
+        $this->reset();
         $this->saved = true;
     }
 
     #[LiveAction]
     public function reset(): void
     {
-        $this->text = $this->memory->getLabel();
-        $this->type = $this->memory->getMetadata()['type'];
-        $this->adr = $this->storedAdr();
+        $this->text = $this->memory->getText();
+        $this->type = $this->memory->getType()->value;
+        $this->adr = $this->storedRecord();
         $this->error = null;
         $this->saved = false;
-    }
-
-    /**
-     * @return array<string, string> every field, empty when not filled
-     */
-    private function storedAdr(): array
-    {
-        return array_merge(array_fill_keys(MemoryStore::ADR_FIELDS, ''), $this->memory->getMetadata()['adr'] ?? []);
     }
 
     #[LiveAction]
     public function toggleProject(#[LiveArg] int $projectId): void
     {
-        $project = $this->entityManager->find(Project::class, $projectId) ?? throw new \InvalidArgumentException('Unknown project.');
-        if (!$this->projectScope->allows($project)) {
+        $project = $this->entityManager->find(Project::class, $projectId);
+        if (null === $project || !$this->projectScope->allows($project)) {
             throw new \InvalidArgumentException('Unknown project.');
         }
-        $this->memory->getProjects()->contains($project) ? $this->memoryStore->detachProject($this->memory, $project) : $this->memory->addProject($project);
+        $this->memory->getProjects()->contains($project) ? $this->memory->removeProject($project) : $this->memory->addProject($project);
         $this->entityManager->flush();
     }
 
     #[LiveAction]
-    public function link(#[LiveArg] int $nodeId): void
+    public function addFile(): void
     {
-        $target = $this->entityManager->find(Node::class, $nodeId) ?? throw new \InvalidArgumentException('Unknown node.');
-        if (!$this->projectScope->allowsNode($target)) {
-            throw new \InvalidArgumentException('Unknown node.');
-        }
-        $this->memoryStore->link($this->memory, $target);
+        $this->memory->addFiles([$this->newFile]);
         $this->entityManager->flush();
-        $this->linkQuery = '';
+        $this->newFile = '';
     }
 
     #[LiveAction]
-    public function unlink(#[LiveArg] int $edgeId): void
+    public function removeFile(#[LiveArg] string $path): void
     {
-        $edge = $this->entityManager->find(Edge::class, $edgeId);
-        if (null === $edge || $edge->getSource() !== $this->memory || !$this->projectScope->allowsNode($edge->getTarget())) {
-            throw new \InvalidArgumentException('Unknown edge.');
-        }
-        $this->memoryStore->unlink($this->memory, $edgeId);
+        $this->memory->setFiles(array_values(array_diff($this->memory->getFiles(), [$path])));
         $this->entityManager->flush();
+    }
+
+    /**
+     * @return array<string, string> every field, empty when not filled
+     */
+    private function storedRecord(): array
+    {
+        return array_merge(array_fill_keys(Memory::RECORD_FIELDS, ''), $this->memory->getDecisionRecord());
     }
 }

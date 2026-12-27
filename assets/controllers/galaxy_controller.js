@@ -3,9 +3,9 @@ import { trans } from '../translator.js';
 import cytoscape from 'cytoscape';
 import { resolveColor } from '../color.js';
 
-const KINDS = ['code_file', 'business_rule', 'document', 'project', 'none'];
-const KIND_TOKENS = { code_file: '--color-hub-file', business_rule: '--color-hub-rule', document: '--color-hub-document', project: '--color-hub-project', none: '--color-faint' };
-const TYPE_TOKENS = { decision: '--color-accent', convention: '--color-hub-file', task_learning: '--color-success', preference: '--color-warning', fact: '--color-faint' };
+const KINDS = ['code_file', 'project', 'none'];
+const KIND_TOKENS = { code_file: '--color-ink', project: '--color-ink', none: '--color-faint' };
+const TYPE_TOKENS = { decision: '--color-type-decision', convention: '--color-type-convention', task_learning: '--color-type-task_learning', preference: '--color-type-preference', fact: '--color-type-fact' };
 const CARD = { width: 236, height: 62 };
 const GAP = { column: 268, level: 128, stack: 92 };
 const OPEN_ALL = { hubs: 6, memories: 12 };
@@ -21,7 +21,7 @@ function clip(text, length, fromEnd = false) {
 }
 
 function icon(color) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity="0.45"/></linearGradient></defs><rect width="28" height="28" rx="8" fill="url(#g)"/></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><rect x="9" width="6" height="28" fill="${color}"/></svg>`;
 
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
@@ -81,7 +81,7 @@ export default class extends Controller {
             return;
         }
 
-        this.colors = Object.fromEntries(['--color-card', '--color-rule', '--color-rule-2', '--color-ink', '--color-accent', '--color-series', ...Object.values(KIND_TOKENS), ...Object.values(TYPE_TOKENS)].map((token) => [token, resolveColor(this.element, token)]));
+        this.colors = Object.fromEntries(['--color-card', '--color-rule', '--color-rule-2', '--color-ink', '--color-accent', ...Object.values(KIND_TOKENS), ...Object.values(TYPE_TOKENS)].map((token) => [token, resolveColor(this.element, token)]));
         const color = (token) => this.colors[token];
         const font = getComputedStyle(this.element).getPropertyValue('--font-body').trim();
 

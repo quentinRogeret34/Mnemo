@@ -13,10 +13,10 @@ use PHPUnit\Framework\TestCase;
 final class ProposalApplierTest extends TestCase
 {
     #[DataProvider('scoreCases')]
-    public function testQualifiesForAutoApplyEvaluatesInclusiveEightToTenRange(mixed $score, bool $expected): void
+    public function testQualifiesForAutoApplyEvaluatesTheInclusiveEightToTenRangeForConflicts(mixed $score, bool $expected): void
     {
         $project = new Project('demo', 'Demo', '/repos/demo');
-        $proposal = new Proposal($project, ProposalKind::Learning, ['score' => $score]);
+        $proposal = new Proposal($project, ProposalKind::Learning, ['reconciliation' => 'supersedes', 'score' => $score]);
 
         self::assertSame($expected, ProposalApplier::qualifiesForAutoApply($proposal));
     }
@@ -40,19 +40,31 @@ final class ProposalApplierTest extends TestCase
         yield 'non-numeric string' => ['high', false];
     }
 
+    #[DataProvider('withoutConflict')]
+    public function testWhatContradictsNoMemoryNeedsNoScore(string $reconciliation): void
+    {
+        self::assertTrue(ProposalApplier::qualifiesForAutoApply(new Proposal(new Project('demo', 'Demo', '/repos/demo'), ProposalKind::Learning, ['reconciliation' => $reconciliation, 'score' => 6.0])));
+    }
+
+    /**
+     * @return iterable<array{string}>
+     */
+    public static function withoutConflict(): iterable
+    {
+        yield ['new'];
+        yield ['updates'];
+    }
+
     public function testQualifiesForAutoApplyRejectsNonLearningOrDecidedProposals(): void
     {
         $project = new Project('demo', 'Demo', '/repos/demo');
 
-        $ruleDraft = new Proposal($project, ProposalKind::RuleDraft, ['score' => 9.0]);
-        self::assertFalse(ProposalApplier::qualifiesForAutoApply($ruleDraft));
+        self::assertFalse(ProposalApplier::qualifiesForAutoApply(new Proposal($project, ProposalKind::Duplicate, ['score' => 9.0])));
 
-        $applied = new Proposal($project, ProposalKind::Learning, ['score' => 8.0]);
-        $applied->decide(ProposalStatus::Applied);
-        self::assertFalse(ProposalApplier::qualifiesForAutoApply($applied));
-
-        $rejected = new Proposal($project, ProposalKind::Learning, ['score' => 10.0]);
-        $rejected->decide(ProposalStatus::Rejected);
-        self::assertFalse(ProposalApplier::qualifiesForAutoApply($rejected));
+        foreach ([ProposalStatus::Applied, ProposalStatus::Rejected] as $status) {
+            $decided = new Proposal($project, ProposalKind::Learning, ['reconciliation' => 'new', 'score' => 9.0]);
+            $decided->decide($status);
+            self::assertFalse(ProposalApplier::qualifiesForAutoApply($decided));
+        }
     }
 }

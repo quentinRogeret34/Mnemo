@@ -2,14 +2,11 @@
 
 namespace App\Proposal\Handler;
 
-use App\Entity\Node;
+use App\Entity\Memory;
 use App\Entity\Proposal;
-use App\Enum\Confidence;
-use App\Enum\EdgeOrigin;
 use App\Enum\MemoryType;
-use App\Enum\MemoryVisibility;
-use App\Enum\NodeType;
 use App\Enum\ProposalKind;
+use App\Learn\Reconciliation;
 use App\Memory\MemoryStore;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -30,64 +27,54 @@ final readonly class LearningProposalHandler implements ProposalHandlerInterface
     public function apply(Proposal $proposal, array $input): ProposalApplyResult
     {
         $payload = $proposal->getPayload();
-        $lesson = trim($input['lesson'] ?? (string) ($payload['lesson'] ?? ''));
-        if ('' === $lesson || mb_strlen($lesson) > 1000) {
+        $original = trim((string) $payload['lesson']);
+        $lesson = trim($input['lesson'] ?? $original);
+        if ('' === $lesson || mb_strlen($lesson) > Memory::MAX_LENGTH) {
             throw new \InvalidArgumentException('La mémoire doit contenir entre 1 et 1000 caractères.');
         }
 
         $type = MemoryType::from($payload['type']);
-        $reconciliation = (string) ($payload['reconciliation'] ?? 'new');
-        $target = null === ($payload['target_id'] ?? null) ? null : $this->activeMemory((int) $payload['target_id']);
-        if (\in_array($reconciliation, ['retracts', 'updates', 'supersedes'], true) && null === $target) {
-            throw new \InvalidArgumentException('La mémoire visée est absente de la proposition : rejeter la proposition.');
-        }
+        $reconciliation = $payload['reconciliation'] ?? Reconciliation::NEW;
+        $target = Reconciliation::NEW === $reconciliation ? null : $this->memoryStore->findActive((int) $payload['target_id']);
 
-        if ('retracts' === $reconciliation) {
-            $this->memoryStore->archive($target, MemoryStore::STATUS_RETRACTED);
+        if (Reconciliation::RETRACTS === $reconciliation) {
+            $target?->retract();
 
             return new ProposalApplyResult(null, new TranslatableMessage('flash.proposal.applied'));
         }
 
-        if ('updates' === $reconciliation) {
+        if (Reconciliation::UPDATES === $reconciliation && null !== $target) {
             $memory = $target;
-            $this->memoryStore->update($memory, $lesson, $type);
+            $memory->edit($lesson, $type);
         } else {
-            $projects = null === $proposal->getProject() ? [] : [$proposal->getProject()];
-            $memory = $this->memoryStore->findByText($lesson, $projects, MemoryVisibility::Project) ?? $this->memoryStore->add($lesson, $type, 'learn', [
-                'score' => $payload['score'],
-                'evidence' => $payload['evidence'],
-                'learned_from' => $payload['source'],
-            ]);
-            if ('supersedes' === $reconciliation) {
-                $this->memoryStore->archive($target, MemoryStore::STATUS_SUPERSEDED, $memory);
-            }
+            $memory = $this->memoryStore->findByText($lesson, null === $proposal->getProject() ? [] : [$proposal->getProject()]) ?? $this->create($lesson, $type, $payload);
+            $target?->supersede($memory);
         }
 
         if (MemoryType::Decision === $type && [] !== ($payload['adr'] ?? [])) {
-            $this->memoryStore->setAdr($memory, $payload['adr']);
+            $memory->setDecisionRecord($payload['adr']);
         }
         if (null !== $proposal->getProject()) {
             $memory->addProject($proposal->getProject());
-            $this->memoryStore->linkReferences($memory, [$proposal->getProject()], $payload['files'] ?? [], $payload['rules'] ?? [], Confidence::Inferred, EdgeOrigin::Llm, $payload['evidence']);
         }
+        $memory->addFiles($payload['files'] ?? []);
 
-        $original = trim((string) ($payload['lesson'] ?? ''));
-        $wasEdited = '' !== $original && $lesson !== $original;
-        $proposal->annotatePayload([
-            'human_feedback' => $wasEdited
-                ? ['edited' => true, 'original_lesson' => $original, 'applied_lesson' => $lesson]
-                : ['edited' => false],
-        ]);
+        $proposal->annotatePayload(['human_feedback' => $lesson === $original ? ['edited' => false] : ['edited' => true, 'original_lesson' => $original, 'applied_lesson' => $lesson]]);
 
-        return new ProposalApplyResult($memory, new TranslatableMessage('flash.proposal.applied_memory', ['memory' => $memory->getLabel()]));
+        return new ProposalApplyResult($memory, new TranslatableMessage('flash.proposal.applied_memory', ['memory' => $memory->getText()]));
     }
 
-    private function activeMemory(int $id): Node
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function create(string $lesson, MemoryType $type, array $payload): Memory
     {
-        $memory = $this->entityManager->getRepository(Node::class)->findOneBy(['id' => $id, 'type' => NodeType::Memory]);
-        if (null === $memory || !MemoryStore::isActive($memory)) {
-            throw new \InvalidArgumentException('La mémoire visée a été supprimée ou archivée entre-temps : rejeter la proposition.');
-        }
+        $memory = new Memory($lesson, $type, 'learn', $payload['source']['agent'] ?? null, $payload['source']['session'] ?? null, [
+            'score' => $payload['score'] ?? null,
+            'evidence' => $payload['evidence'] ?? null,
+            'learned_from' => $payload['source'] ?? null,
+        ]);
+        $this->entityManager->persist($memory);
 
         return $memory;
     }

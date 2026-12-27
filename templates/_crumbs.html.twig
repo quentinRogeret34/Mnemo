@@ -1,0 +1,8 @@
+{# project: App\Entity\Project|null ; label: name of the current page #}
+{% if project ?? null %}
+    <a href="{{ path('memory_index', {project: project.slug}) }}">{{ project.name }}</a>
+{% else %}
+    <a href="{{ path('project_index') }}">{{ 'nav.all_projects'|trans }}</a>
+{% endif %}
+<span class="crumbs__sep" aria-hidden="true">/</span>
+<span class="crumbs__current" aria-current="page">{{ label }}</span>

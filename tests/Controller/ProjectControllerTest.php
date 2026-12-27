@@ -2,20 +2,16 @@
 
 namespace App\Tests\Controller;
 
-use App\Connector\CredentialResolver;
-use App\Entity\Connector;
-use App\Entity\Node;
+use App\Entity\Memory;
 use App\Entity\Project;
 use App\Entity\User;
 use App\Entity\UserGroup;
-use App\Enum\ConnectorMode;
-use App\Enum\NodeType;
+use App\Enum\MemoryType;
 use App\Enum\UserStatus;
-use App\Forge\RepositoryCheckout;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class ProjectControllerTest extends WebTestCase
 {
@@ -27,7 +23,7 @@ final class ProjectControllerTest extends WebTestCase
         $this->client = self::createClient();
         $this->client->disableReboot();
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $this->entityManager->getConnection()->executeStatement('TRUNCATE project, node, edge, folder, connector, api_key, app_user, user_group RESTART IDENTITY CASCADE');
+        $this->entityManager->getConnection()->executeStatement('TRUNCATE project, memory, api_key, app_user, user_group RESTART IDENTITY CASCADE');
         $demo = new Project('demo', 'Demo project', '/repos/demo');
         $demo->setRepository('github.com/acme/demo');
         $this->entityManager->persist($demo);
@@ -69,7 +65,7 @@ final class ProjectControllerTest extends WebTestCase
         $invalid = [
             'Cet identifiant est déjà pris.' => ['new_project[name]' => 'Demo'],
             'Ce dépôt est déjà rattaché à un autre projet.' => ['new_project[name]' => 'Copie', 'new_project[repository]' => 'GitHub.com/Acme/Demo.git'],
-            'Cet identifiant est réservé.' => ['new_project[name]' => 'New'],
+            'Cet identifiant est réservé.' => ['new_project[name]' => 'Copie', 'new_project[slug]' => 'new'],
             'Minuscules, chiffres et tirets seulement' => ['new_project[name]' => 'Copie', 'new_project[slug]' => 'Pas Un Slug'],
             'Donner un nom au projet.' => ['new_project[name]' => '', 'new_project[slug]' => 'sans-nom'],
         ];
@@ -126,7 +122,7 @@ final class ProjectControllerTest extends WebTestCase
         self::assertSame(['Front'], $groups('blog'));
 
         $crawler = $this->client->followRedirect();
-        $form = $crawler->selectButton('Enregistrer les réglages')->form();
+        $form = $crawler->selectButton('Enregistrer')->form();
         $form['project[groups]'][0]->tick();
         $form['project[groups]'][1]->untick();
         $this->client->submit($form);
@@ -140,7 +136,7 @@ final class ProjectControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('input[name="project[slug]"]'));
 
-        $this->client->submit($crawler->selectButton('Enregistrer les réglages')->form([
+        $this->client->submit($crawler->selectButton('Enregistrer')->form([
             'project[name]' => 'Autre projet',
             'project[repository]' => ' GitLab.com/Acme/Other.git/ ',
             'project[repositoryPath]' => '/srv/other',
@@ -152,15 +148,15 @@ final class ProjectControllerTest extends WebTestCase
         $other = $this->entityManager->getRepository(Project::class)->findOneBy(['slug' => 'other']);
         self::assertSame(['Autre projet', 'gitlab.com/acme/other', '/srv/other'], [$other->getName(), $other->getRepository(), $other->getRepositoryPath()]);
 
-        $crawler = $this->client->submit($crawler->selectButton('Enregistrer les réglages')->form(['project[name]' => '', 'project[repository]' => 'github.com/acme/demo']));
+        $crawler = $this->client->submit($crawler->selectButton('Enregistrer')->form(['project[name]' => '', 'project[repository]' => 'github.com/acme/demo']));
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('Ce dépôt est déjà rattaché à un autre projet.', $crawler->filter('.project-settings')->text());
-        self::assertStringContainsString('Donner un nom au projet.', $crawler->filter('.project-settings')->text());
+        self::assertStringContainsString('Ce dépôt est déjà rattaché à un autre projet.', $crawler->filter('form[name="project"]')->text());
+        self::assertStringContainsString('Donner un nom au projet.', $crawler->filter('form[name="project"]')->text());
         self::assertSame('Autre projet', $crawler->filter('.crumbs a')->text());
         $this->entityManager->clear();
         self::assertSame('gitlab.com/acme/other', $this->entityManager->getRepository(Project::class)->findOneBy(['slug' => 'other'])->getRepository());
 
-        $crawler = $this->client->submit($crawler->selectButton('Enregistrer les réglages')->form(['project[name]' => 'Autre projet', 'project[repository]' => '']));
+        $crawler = $this->client->submit($crawler->selectButton('Enregistrer')->form(['project[name]' => 'Autre projet', 'project[repository]' => '']));
         self::assertResponseRedirects('/projects/other/settings');
         $this->entityManager->clear();
         self::assertNull($this->entityManager->getRepository(Project::class)->findOneBy(['slug' => 'other'])->getRepository());
@@ -186,6 +182,8 @@ final class ProjectControllerTest extends WebTestCase
 
     public function testAnArchivedProjectLeavesTheListsStaysReadableAndIsRestored(): void
     {
+        $names = static fn (Crawler $crawler): array => $crawler->filter('.content .table__name')->each(static fn (Crawler $name): string => $name->text());
+
         $crawler = $this->client->request('GET', '/');
         self::assertCount(0, $crawler->filter('.tabs'));
         $archive = $crawler->filter('form[action="/projects/other/archive"]')->selectButton('Archiver');
@@ -195,28 +193,29 @@ final class ProjectControllerTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.flash', 'Projet « Other project » archivé.');
 
-        self::assertSame(['Demo projectdemo'], $crawler->filter('.content .project-row__title')->each(static fn ($title): string => $title->text()));
-        self::assertSame(['Tous les projets', 'Demo project'], $crawler->filter('#project-menu a.menu__item')->each(static fn ($item): string => $item->text()));
-        self::assertSame(['Actifs', 'Archivés'], $crawler->filter('.tabs a')->each(static fn ($tab): string => $tab->text()));
+        self::assertSame(['Demo projectdemo'], $names($crawler));
+        self::assertSame(['Tous les projets', 'Demo project'], $crawler->filter('#project-menu a.menu__item')->each(static fn (Crawler $item): string => $item->text()));
+        self::assertSame(['Actifs', 'Archivés'], $crawler->filter('.tabs a')->each(static fn (Crawler $tab): string => $tab->text()));
         $this->client->request('GET', '/api/context?project=other');
-        self::assertNull(json_decode($this->client->getResponse()->getContent(), true)['project']);
+        self::assertNull(json_decode((string) $this->client->getResponse()->getContent(), true)['project']);
 
         $this->client->request('GET', '/projects/other');
+        self::assertResponseRedirects('/memories?project=other');
+        $this->client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.sidebar .nav-group__label .tag', 'Archivé');
         $this->client->request('GET', '/projects/other/settings');
-        self::assertSelectorTextContains('.archived-banner', 'Projet archivé');
+        self::assertSelectorTextContains('.notice', 'Projet archivé');
         self::assertSelectorNotExists('form[action="/projects/other/archive"]');
 
         $crawler = $this->client->request('GET', '/?archived=1');
-        self::assertSame(['Other projectother'], $crawler->filter('.content .project-row__title')->each(static fn ($title): string => $title->text()));
+        self::assertSame(['Other projectother'], $names($crawler));
         self::assertSame('Archivés', $crawler->filter('.tabs a[aria-current="page"]')->text());
-        $this->client->submit($crawler->selectButton('Restaurer')->form());
+        $this->client->submit($crawler->filter('.content')->selectButton('Restaurer')->form());
         self::assertResponseRedirects('/projects/other/settings');
         $this->client->followRedirect();
-        self::assertSelectorNotExists('.archived-banner');
+        self::assertSelectorNotExists('.notice');
         $crawler = $this->client->request('GET', '/');
-        self::assertCount(2, $crawler->filter('.content .project-row'));
+        self::assertCount(2, $names($crawler));
         self::assertCount(0, $crawler->filter('.tabs'));
 
         $this->client->request('POST', '/projects/other/archive', ['_token' => 'forged']);
@@ -225,28 +224,13 @@ final class ProjectControllerTest extends WebTestCase
         self::assertFalse($this->entityManager->getRepository(Project::class)->findOneBy(['slug' => 'other'])->isArchived());
     }
 
-    public function testDeletingAProjectTakesTheRetypedSlugAndRemovesItsConnectorsWithTheirClones(): void
+    public function testDeletingAProjectTakesTheRetypedSlugAndKeepsItsMemories(): void
     {
-        $clones = sys_get_temp_dir().'/project-remover-'.bin2hex(random_bytes(4));
-        self::getContainer()->set(RepositoryCheckout::class, new RepositoryCheckout(self::getContainer()->get(CredentialResolver::class), $clones));
         $projects = $this->entityManager->getRepository(Project::class);
-        $other = $projects->findOneBy(['slug' => 'other']);
-        $connectors = [];
-        foreach (['acme/other' => $other, 'acme/demo' => $projects->findOneBy(['slug' => 'demo'])] as $repository => $project) {
-            $connector = new Connector();
-            $connector->setName($repository);
-            $connector->setMode(ConnectorMode::GitHub);
-            $connector->setEndpoint('https://api.github.com');
-            $connector->setArguments(['repository' => $repository]);
-            $connector->setProject($project);
-            $this->entityManager->persist($connector);
-            $connectors[] = $connector;
-        }
-        $this->entityManager->persist(new Node($other, NodeType::CodeFile, 'src/a.ts', 'a.ts', 'src/a.ts'));
+        $memory = new Memory('Le cache dure 10 minutes.', MemoryType::Fact, 'manual');
+        $memory->addProject($projects->findOneBy(['slug' => 'other']));
+        $this->entityManager->persist($memory);
         $this->entityManager->flush();
-        foreach ($connectors as $connector) {
-            (new Filesystem())->mkdir([$clones.'/'.$connector->getId(), $clones.'/'.$connector->getId().'-graph']);
-        }
 
         $crawler = $this->client->request('GET', '/projects/other/settings');
         self::assertSame('other', $crawler->filter('dialog#project-delete input[name="confirm"]')->attr('pattern'));
@@ -264,13 +248,10 @@ final class ProjectControllerTest extends WebTestCase
         $this->client->submit($form, ['confirm' => 'other']);
         self::assertResponseRedirects('/');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.flash', 'Projet « Other project » supprimé');
+        self::assertSelectorTextContains('.flash', 'Projet "Other project" supprimé');
         $this->entityManager->clear();
         self::assertSame(['demo'], array_map(static fn (Project $project): string => $project->getSlug(), $projects->findAll()));
-        self::assertSame(['acme/demo'], array_map(static fn (Connector $connector): string => $connector->getName(), $this->entityManager->getRepository(Connector::class)->findAll()));
-        self::assertSame(0, $this->entityManager->getRepository(Node::class)->count([]));
-        self::assertSame([(string) $connectors[1]->getId(), $connectors[1]->getId().'-graph'], array_values(array_diff(scandir($clones), ['.', '..'])));
-        (new Filesystem())->remove($clones);
+        self::assertCount(0, $this->entityManager->find(Memory::class, $memory->getId())->getProjects());
 
         $this->client->request('GET', '/projects/other/settings');
         self::assertResponseStatusCodeSame(404);

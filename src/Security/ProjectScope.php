@@ -3,10 +3,8 @@
 namespace App\Security;
 
 use App\Entity\ApiKey;
-use App\Entity\Node;
 use App\Entity\Project;
 use App\Entity\User;
-use App\Entity\UserGroup;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -42,22 +40,40 @@ final class ProjectScope
     }
 
     /**
+     * @return list<Project>|null projects the caller is limited to, null when it reaches every project
+     */
+    public function reachable(): ?array
+    {
+        $viewer = $this->viewer();
+        $projects = null;
+        if (null !== $viewer && !$viewer->isSuperAdmin()) {
+            $projects = [];
+            foreach ($viewer->getGroups() as $group) {
+                foreach ($group->getProjects() as $project) {
+                    $projects[(int) $project->getId()] = $project;
+                }
+            }
+        }
+
+        $own = [];
+        foreach ($this->key()?->getProjects() ?? [] as $project) {
+            $own[(int) $project->getId()] = $project;
+        }
+        if ([] === $own) {
+            return null === $projects ? null : array_values($projects);
+        }
+
+        return array_values(null === $projects ? $own : array_intersect_key($projects, $own));
+    }
+
+    /**
      * @return list<string>|null slugs the caller is limited to, null when it reaches every project
      */
     public function slugs(): ?array
     {
-        $viewer = $this->viewer();
-        $slugs = null === $viewer || $viewer->isSuperAdmin() ? null : array_values(array_unique(array_merge(...$viewer->getGroups()->map(
-            static fn (UserGroup $group): array => $group->getProjects()->map(static fn (Project $project): string => $project->getSlug())->getValues(),
-        )->getValues(), ...[[]])));
+        $projects = $this->reachable();
 
-        $projects = $this->key()?->getProjects();
-        if (null === $projects || $projects->isEmpty()) {
-            return $slugs;
-        }
-        $own = $projects->map(static fn (Project $project): string => $project->getSlug())->getValues();
-
-        return null === $slugs ? $own : array_values(array_intersect($slugs, $own));
+        return null === $projects ? null : array_map(static fn (Project $project): string => $project->getSlug(), $projects);
     }
 
     public function allows(Project $project): bool
@@ -65,22 +81,6 @@ final class ProjectScope
         $slugs = $this->slugs();
 
         return null === $slugs || \in_array($project->getSlug(), $slugs, true);
-    }
-
-    /**
-     * A document or a memory shared by several projects is in reach through any of them; one attached to no project
-     * belongs to the workspace, which a caller limited to some projects does not see.
-     */
-    public function allowsNode(Node $node): bool
-    {
-        if (null === $this->slugs()) {
-            return true;
-        }
-        if (null !== $node->getProject()) {
-            return $this->allows($node->getProject());
-        }
-
-        return $node->getProjects()->exists(fn (int $key, Project $project): bool => $this->allows($project));
     }
 
     /**

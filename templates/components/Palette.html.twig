@@ -2,16 +2,36 @@
 <dialog{{ attributes.defaults({class: 'dialog palette', id: 'palette', closedby: 'any', 'aria-label': 'palette.label'|trans}) }} data-controller="palette" data-palette-url-value="{{ path('palette') }}" data-palette-project-value="{{ project ? project.slug : '' }}" data-action="close->palette#reset">
     <div class="palette__field">
         <twig:ux:icon name="lucide:search" />
-        <input class="palette__input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="{{ (project ? 'palette.input_with_files' : 'palette.input')|trans }}" placeholder="{{ 'palette.placeholder'|trans }}" autocomplete="off" spellcheck="false" autofocus data-palette-target="input" data-action="input->palette#filter keydown->palette#navigate">
+        <input class="palette__input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="{{ 'palette.input'|trans }}" placeholder="{{ 'palette.placeholder'|trans }}" autocomplete="off" spellcheck="false" autofocus data-palette-target="input" data-action="input->palette#filter keydown->palette#navigate">
     </div>
     <div class="palette__list" id="palette-list" role="listbox" aria-label="{{ 'palette.results'|trans }}" data-action="click->palette#choose mousemove->palette#hover">
+        <div role="group" aria-label="{{ 'nav.memories'|trans }}" class="palette__group" data-palette-target="remote" data-kind="memories" hidden>
+            <span class="palette__heading" aria-hidden="true">{{ 'nav.memories'|trans }}</span>
+        </div>
+        <div role="group" aria-label="{{ 'palette.pages'|trans }}" class="palette__group" data-palette-target="group">
+            <span class="palette__heading" aria-hidden="true">{{ 'palette.pages'|trans }}</span>
+            {% set pages = [
+                {url: path('memory_index', scope), icon: 'lucide:brain', label: 'nav.memories'},
+                {url: path('memory_graph', scope), icon: 'lucide:network', label: 'nav.memory_graph'},
+                {url: path('proposal_index', scope), icon: 'lucide:inbox', label: 'nav.to_review'},
+                {url: path('activity', scope), icon: 'lucide:activity', label: 'nav.activity'},
+                {url: path('dashboard', scope), icon: 'lucide:layout-dashboard', label: 'nav.dashboard'},
+                {url: path('project_index'), icon: 'lucide:folder-open', label: 'nav.projects'},
+                {url: path('wiki'), icon: 'lucide:book-open', label: 'nav.wiki'},
+                {url: path('api_key_index'), icon: 'lucide:key-round', label: 'nav.api_keys'},
+                {url: path('appearance'), icon: 'lucide:palette', label: 'nav.appearance'},
+            ] %}
+            {% if not app.user or is_granted('ROLE_SUPER_ADMIN') %}{% set pages = pages|merge([{url: path('llm_settings'), icon: 'lucide:settings', label: 'nav.llm'}]) %}{% endif %}
+            {% if is_granted('ROLE_SUPER_ADMIN') %}{% set pages = pages|merge([{url: path('admin_users'), icon: 'lucide:users', label: 'nav.users'}]) %}{% endif %}
+            {% for page in pages %}
+                <a class="palette__option" role="option" tabindex="-1" href="{{ page.url }}" data-palette-target="option">{{ ux_icon(page.icon) }}{{ page.label|trans }}</a>
+            {% endfor %}
+        </div>
         <div role="group" aria-label="{{ 'palette.actions'|trans }}" class="palette__group" data-palette-target="group">
             <span class="palette__heading" aria-hidden="true">{{ 'palette.actions'|trans }}</span>
-            {% if this.mayCreate %}<a class="palette__option" role="option" tabindex="-1" href="{{ path('project_new') }}" data-command="project-new" data-palette-target="option"><twig:ux:icon name="lucide:folder-plus" />{{ 'project.new'|trans }}</a>{% endif %}
             <a class="palette__option" role="option" tabindex="-1" href="{{ path('memory_index', scope) }}#memory-new" data-command="memory-new" data-palette-target="option"><twig:ux:icon name="lucide:plus" />{{ 'memory.new'|trans }}</a>
-            {% if this.hasGithub %}<a class="palette__option" role="option" tabindex="-1" href="{{ path('github_repositories', scope) }}" data-palette-target="option"><twig:ux:icon name="simple-icons:github" />{{ 'palette.github'|trans }}</a>{% endif %}
+            {% if this.mayCreate %}<a class="palette__option" role="option" tabindex="-1" href="{{ path('project_new') }}" data-command="project-new" data-palette-target="option"><twig:ux:icon name="lucide:folder-plus" />{{ 'project.new'|trans }}</a>{% endif %}
             {% if project %}<a class="palette__option" role="option" tabindex="-1" href="{{ path('project_settings', {slug: project.slug}) }}" data-palette-target="option"><twig:ux:icon name="lucide:sliders-horizontal" />{{ 'palette.project_settings'|trans({name: project.name}) }}</a>{% endif %}
-            <a class="palette__option" role="option" tabindex="-1" href="{{ path('appearance') }}" data-palette-target="option"><twig:ux:icon name="lucide:palette" />{{ 'palette.appearance'|trans }}</a>
         </div>
         {% if this.projects is not empty %}
             <div role="group" aria-label="{{ 'nav.projects'|trans }}" class="palette__group" data-palette-target="group">
@@ -21,42 +41,6 @@
                 {% endfor %}
             </div>
         {% endif %}
-        <div role="group" aria-label="{{ 'palette.pages'|trans }}" class="palette__group" data-palette-target="group">
-            <span class="palette__heading" aria-hidden="true">{{ 'palette.pages'|trans }}</span>
-            {% if project %}
-                <a class="palette__option" role="option" tabindex="-1" href="{{ path('project_show', {slug: project.slug}) }}" data-palette-target="option"><twig:ux:icon name="lucide:file-text" />{{ 'nav.documents'|trans }}<span class="palette__hint">{{ project.name }}</span></a>
-                <a class="palette__option" role="option" tabindex="-1" href="{{ path('rule_index', {slug: project.slug}) }}" data-palette-target="option"><twig:ux:icon name="lucide:clipboard-check" />{{ 'nav.rules'|trans }}<span class="palette__hint">{{ project.name }}</span></a>
-                <a class="palette__option" role="option" tabindex="-1" href="{{ path('project_code', {slug: project.slug}) }}" data-palette-target="option"><twig:ux:icon name="lucide:code" />{{ 'nav.code'|trans }}<span class="palette__hint">{{ project.name }}</span></a>
-                <a class="palette__option" role="option" tabindex="-1" href="{{ path('project_chat', {slug: project.slug}) }}" data-palette-target="option"><twig:ux:icon name="lucide:message-circle" />{{ 'nav.assistant'|trans }}<span class="palette__hint">{{ project.name }}</span></a>
-                <a class="palette__option" role="option" tabindex="-1" href="{{ path('agent_asset_index', {slug: project.slug}) }}" data-palette-target="option"><twig:ux:icon name="lucide:graduation-cap" />{{ 'nav.agent_assets'|trans }}<span class="palette__hint">{{ project.name }}</span></a>
-                <a class="palette__option" role="option" tabindex="-1" href="{{ path('garden_show', {slug: project.slug}) }}" data-palette-target="option"><twig:ux:icon name="lucide:sprout" />{{ 'nav.garden'|trans }}<span class="palette__hint">{{ project.name }}</span></a>
-            {% endif %}
-            <a class="palette__option" role="option" tabindex="-1" href="{{ path('dashboard', scope) }}" data-palette-target="option"><twig:ux:icon name="lucide:layout-dashboard" />{{ 'nav.dashboard'|trans }}</a>
-            <a class="palette__option" role="option" tabindex="-1" href="{{ path('activity', scope) }}" data-palette-target="option"><twig:ux:icon name="lucide:activity" />{{ 'nav.activity'|trans }}</a>
-            <a class="palette__option" role="option" tabindex="-1" href="{{ path('project_index') }}" data-palette-target="option"><twig:ux:icon name="lucide:layout-grid" />{{ 'nav.projects'|trans }}</a>
-            <a class="palette__option" role="option" tabindex="-1" href="{{ path('memory_index', scope) }}" data-palette-target="option"><twig:ux:icon name="lucide:lightbulb" />{{ 'nav.memories'|trans }}</a>
-            <a class="palette__option" role="option" tabindex="-1" href="{{ path('memory_graph', scope) }}" data-palette-target="option"><twig:ux:icon name="lucide:network" />{{ 'nav.memory_graph'|trans }}</a>
-            <a class="palette__option" role="option" tabindex="-1" href="{{ path('proposal_index', scope) }}" data-palette-target="option"><twig:ux:icon name="lucide:check" />{{ 'nav.to_review'|trans }}</a>
-            {% if not project %}
-                <a class="palette__option" role="option" tabindex="-1" href="{{ path('chat') }}" data-palette-target="option"><twig:ux:icon name="lucide:message-circle" />{{ 'nav.assistant'|trans }}</a>
-            {% endif %}
-            {% if not this.scoped %}
-                <a class="palette__option" role="option" tabindex="-1" href="{{ path('document_index') }}" data-palette-target="option"><twig:ux:icon name="lucide:file" />{{ 'nav.all_documents'|trans }}</a>
-                <a class="palette__option" role="option" tabindex="-1" href="{{ path('connector_index') }}" data-palette-target="option"><twig:ux:icon name="lucide:plug" />{{ 'nav.connectors'|trans }}</a>
-            {% endif %}
-            <a class="palette__option" role="option" tabindex="-1" href="{{ path('wiki') }}" data-palette-target="option"><twig:ux:icon name="lucide:book-open" />{{ 'nav.wiki'|trans }}</a>
-            <a class="palette__option" role="option" tabindex="-1" href="{{ path('api_key_index') }}" data-palette-target="option"><twig:ux:icon name="lucide:key-round" />{{ 'nav.api_keys'|trans }}</a>
-            {% if not app.user or is_granted('ROLE_SUPER_ADMIN') %}
-                <a class="palette__option" role="option" tabindex="-1" href="{{ path('llm_settings') }}" data-palette-target="option"><twig:ux:icon name="lucide:brain" />{{ 'nav.llm'|trans }}</a>
-            {% endif %}
-            {% if is_granted('ROLE_SUPER_ADMIN') %}<a class="palette__option" role="option" tabindex="-1" href="{{ path('admin_users') }}" data-palette-target="option"><twig:ux:icon name="lucide:users" />{{ 'nav.users'|trans }}</a>{% endif %}
-        </div>
-        <div role="group" aria-label="{{ 'nav.memories'|trans }}" class="palette__group" data-palette-target="remote" data-kind="memories" hidden>
-            <span class="palette__heading" aria-hidden="true">{{ 'nav.memories'|trans }}</span>
-        </div>
-        <div role="group" aria-label="{{ 'palette.files'|trans }}" class="palette__group" data-palette-target="remote" data-kind="files" hidden>
-            <span class="palette__heading" aria-hidden="true">{{ 'palette.files'|trans }}</span>
-        </div>
     </div>
     <p class="palette__empty" data-palette-target="empty" hidden>{{ 'palette.empty'|trans }}</p>
     <p class="visually-hidden" aria-live="polite" data-palette-target="status"></p>

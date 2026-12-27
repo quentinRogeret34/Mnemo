@@ -2,13 +2,12 @@
 
 namespace App\Tests\Export;
 
-use App\Entity\Node;
 use App\Entity\Project;
+use App\Entity\User;
 use App\Enum\MemoryType;
-use App\Enum\NodeType;
+use App\Enum\MemoryVisibility;
 use App\Export\MemoryBlockExporter;
-use App\Memory\MemoryStore;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Tests\DatabaseTestTrait;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -16,53 +15,39 @@ use Symfony\Component\Filesystem\Filesystem;
 
 final class MemoryBlockExporterTest extends KernelTestCase
 {
-    private EntityManagerInterface $entityManager;
+    use DatabaseTestTrait;
+
     private Project $project;
 
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $this->entityManager->getConnection()->executeStatement('TRUNCATE project, node, edge, folder RESTART IDENTITY CASCADE');
-
-        $this->project = new Project('demo', 'Demo', '/repos/demo');
-        $this->entityManager->persist($this->project);
-        $this->entityManager->persist(new Node($this->project, NodeType::CodeFile, 'src/Controller/CartController.php', 'CartController.php', 'src/Controller/CartController.php'));
-        $this->entityManager->persist(new Node($this->project, NodeType::BusinessRule, 'RG-042', 'Remise plafonnée', null, null, ['statement' => 'Une remise ne dépasse jamais 10 %.', 'status' => 'validated']));
-        $this->entityManager->persist(new Node($this->project, NodeType::BusinessRule, 'RG-043', 'Brouillon', null, null, ['statement' => 'Pas encore validée.', 'status' => 'to_review']));
-
-        $store = self::getContainer()->get(MemoryStore::class);
-        foreach ([
-            ['Controllers stay thin.', MemoryType::Convention, []],
-            ['Store everything in Postgres', MemoryType::Decision, ['decision' => 'Postgres with pgvector.']],
-            ['Old convention, superseded.', MemoryType::Convention, []],
-            ['Refuted convention.', MemoryType::Convention, []],
-            ['A plain fact, not exported.', MemoryType::Fact, []],
-        ] as [$text, $type, $adr]) {
-            $memory = $store->add($text, $type, 'manual');
-            $memory->addProject($this->project);
-            $store->setAdr($memory, $adr);
-        }
-        $this->entityManager->flush();
-        $store->archive($store->findByText('Old convention, superseded.'), MemoryStore::STATUS_SUPERSEDED);
-        $refuted = $store->findByText('Refuted convention.');
-        $refuted->annotate(['verification' => ['verdict' => 'refuted']] + $refuted->getMetadata());
+        $this->emptyDatabase();
+        $this->project = $this->givenProject();
+        $this->givenMemory('Controllers stay thin.', $this->project);
+        $this->givenMemory('Store everything in Postgres', $this->project, MemoryType::Decision)->setDecisionRecord(['decision' => 'Postgres with pgvector.']);
+        $this->givenMemory('Old convention, retracted.', $this->project)->retract();
+        $this->givenMemory('A plain fact, not exported.', $this->project, MemoryType::Fact);
+        $this->givenMemory('Answer in French.', $this->project, MemoryType::Preference);
+        $alice = new User('alice@example.com', 'Alice', 'github', 'alice');
+        $this->entityManager->persist($alice);
+        $this->givenMemory('Convention of one person.', $this->project)->share(MemoryVisibility::Personal, $alice, null);
         $this->entityManager->flush();
     }
 
-    public function testBlockHoldsOnlyTheTrustedDurableKnowledge(): void
+    public function testTheBlockOfAFileHoldsOnlyWhatTheTeamShares(): void
     {
-        $block = self::getContainer()->get(MemoryBlockExporter::class)->render($this->project);
+        $exporter = self::getContainer()->get(MemoryBlockExporter::class);
+        $block = $exporter->render($this->project);
 
         self::assertStringStartsWith(MemoryBlockExporter::OPEN."\n## Mémoire projet", $block);
         self::assertStringEndsWith(MemoryBlockExporter::CLOSE."\n", $block);
-        self::assertStringContainsString('Capacités : API HTTP.', $block);
         self::assertStringContainsString("### Conventions\n\n- Controllers stay thin.\n", $block);
         self::assertStringContainsString('- Store everything in Postgres : Postgres with pgvector.', $block);
-        self::assertStringContainsString('- `RG-042` Remise plafonnée : Une remise ne dépasse jamais 10 %.', $block);
-        foreach (['RG-043', 'superseded', 'Refuted', 'plain fact'] as $absent) {
+        foreach (['retracted', 'plain fact', 'Answer in French', 'one person'] as $absent) {
             self::assertStringNotContainsString($absent, $block);
         }
+        self::assertStringContainsString("### Préférences\n\n- Answer in French.\n", $exporter->render($this->project, markers: false));
     }
 
     public function testCommandWritesTheBlockAndKeepsTheRestOfTheFile(): void

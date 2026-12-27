@@ -1,117 +1,86 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ memory.label|length > 60 ? memory.label|slice(0, 60) ~ '…' : memory.label }}{% endblock %}
+{% block title %}{{ memory.text|length > 60 ? memory.text|slice(0, 57) ~ '...' : memory.text }}{% endblock %}
 
 {% block crumbs %}
     <a href="{{ path('memory_index') }}">{{ 'nav.memories'|trans }}</a>
     <span class="crumbs__sep" aria-hidden="true">/</span>
-    <span class="crumbs__current" aria-current="page">{{ memory.label }}</span>
+    <span class="crumbs__current" aria-current="page">{{ memory.text }}</span>
 {% endblock %}
 
 {% block body %}
-    {% set status = memory.metadata.status ?? 'active' %}
-    {% set meta = memory.metadata %}
-    <h1 class="visually-hidden">{{ memory.label }}</h1>
-    <div class="memory-layout">
-        <article class="memory-main">
-            {% if status != 'active' %}
-                <p class="archived-banner" role="status">
-                    <strong>{{ (status == 'superseded' ? 'memory.show.superseded' : 'memory.show.retired')|trans }}</strong>
-                    {% for item in supersession.replaced_by %}{{ 'memory.show.by'|trans }} <a href="{{ path('memory_show', {id: item.id}) }}">{{ item.text }}</a>{{ not loop.last ? ', ' }}{% endfor %}
-                    <span class="row__sub">{{ 'memory.show.archived_text'|trans }}</span>
-                </p>
-            {% endif %}
+    {% set metadata = memory.metadata %}
+    <h1 class="visually-hidden">{{ memory.text }}</h1>
 
-            <twig:MemoryEditor :memory="memory" />
+    {% if not memory.active %}
+        <div class="notice" role="status">
+            <p>
+                <strong>{{ ('memory.show.' ~ memory.status.value)|trans }}</strong>
+                {% if memory.supersededBy %}{{ 'memory.show.by'|trans }} <a href="{{ path('memory_show', {id: memory.supersededBy.id}) }}">{{ memory.supersededBy.text }}</a>{% endif %}
+                {{ 'memory.show.archived_text'|trans }}
+            </p>
+            <form method="post" action="{{ path('memory_restore', {id: memory.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('restore-memory-' ~ memory.id) }}">
+                <button class="button" type="submit"><twig:ux:icon name="lucide:archive-restore" />{{ 'memory.show.restore'|trans }}</button>
+            </form>
+        </div>
+    {% endif %}
 
-            {% if supersession.replaces is not empty %}
-                <section class="memory-section" aria-labelledby="replaces-title">
-                    <h2 id="replaces-title" class="memory-section__title">{{ ux_icon('lucide:replace') }}{{ 'memory.show.replaces'|trans }} <span class="block__count">{{ supersession.replaces|length }}</span></h2>
-                    <ul class="link-cards">
-                        {% for item in supersession.replaces %}
-                            <li class="link-card link-card--archived">
-                                <span class="event__icon" aria-hidden="true">{{ ux_icon('lucide:archive') }}</span>
-                                <a class="link-card__title memory-text" href="{{ path('memory_show', {id: item.id}) }}">{{ item.text }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </section>
-            {% endif %}
-        </article>
+    <div class="memory-page">
+        <twig:MemoryEditor :memory="memory" />
 
-        <aside class="doc-aside memory-aside" aria-label="{{ 'document.properties'|trans }}">
-            {% set verification = meta.verification ?? null %}
-            <section class="doc-card" aria-labelledby="verification-title">
-                <div class="doc-card__head">
-                    <h2 class="doc-aside__title" id="verification-title">{{ ux_icon('lucide:shield-check') }}{{ 'memory.verification'|trans }}</h2>
-                    {% if verification %}
-                        <span class="pill pill--{{ {verified: 'success', refuted: 'danger', conflict: 'danger'}[verification.verdict] ?? 'neutral' }}">{{ ('verdict.' ~ verification.verdict)|trans }}</span>
-                    {% else %}
-                        <span class="pill">{{ 'verdict.never'|trans }}</span>
-                    {% endif %}
-                </div>
-                {% if verification %}
-                    {% if verification.text != memory.label %}<p class="row__sub">{{ 'memory.show.text_changed'|trans }}</p>{% endif %}
-                    <p class="verification__reason">{{ verification.reason }}</p>
-                    <dl class="kv">
-                        {% if verification.sources is not empty %}
-                            <div class="kv__group"><div class="kv__row"><dt>{{ 'memory.show.sources_label'|trans }}</dt><dd>{% for source in verification.sources %}{{ source.label }}{{ not loop.last ? ', ' }}{% endfor %}</dd></div></div>
-                        {% endif %}
-                        <div class="kv__group">
-                            <div class="kv__row"><dt>{{ 'memory.show.checked_against'|trans }}</dt><dd>{{ ({graph: 'memory.show.tier_graph', knowledge: 'memory.show.tier_knowledge', none: 'memory.show.tier_none'}[verification.tier] ?? verification.tier)|trans }}</dd></div>
-                            <div class="kv__row"><dt>{{ 'memory.show.checked_at'|trans }}</dt><dd class="num">{{ verification.at|format_datetime('short', 'short') }}</dd></div>
-                        </div>
-                    </dl>
-                {% else %}
-                    <p class="row__sub">{{ 'memory.show.never_verified'|trans }}</p>
-                {% endif %}
-                {% if status == 'active' %}
-                    <form method="post" action="{{ path('memory_verify', {id: memory.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('verify-memory-' ~ memory.id) }}">
-                        <button class="button doc-card__action" type="submit" title="{{ 'memory.show.verify_help'|trans }}">{{ ux_icon('lucide:shield-check') }}{{ 'memory.show.verify'|trans }}</button>
-                    </form>
-                {% endif %}
-            </section>
-
-            {% set visibility = meta.visibility ?? 'project' %}
-            {% set current = visibility == 'group' ? 'group:' ~ (meta.group_id ?? '') : visibility %}
-            <section class="doc-card" aria-labelledby="visibility-title">
-                <div class="doc-card__head">
-                    <h2 class="doc-aside__title" id="visibility-title">{{ ux_icon('lucide:eye') }}{{ 'form.memory.visibility'|trans }}</h2>
-                    <span class="pill pill--accent">{{ visibility == 'private' ? 'enum.memory_visibility.private'|trans : (visibility == 'group' ? 'memory.visibility.group'|trans({name: group ? group.name : 'memory.show.group_deleted'|trans}) : 'enum.memory_visibility.project'|trans) }}</span>
-                </div>
-                <form class="doc-card__form" method="post" action="{{ path('memory_visibility', {id: memory.id}) }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('visibility-memory-' ~ memory.id) }}">
-                    <label class="visually-hidden" for="visibility">{{ 'memory.show.who_sees'|trans }}</label>
-                    <select class="select" id="visibility" name="visibility">
-                        {% for label, value in visibilities %}<option value="{{ value }}" {{ value == current ? 'selected' }}>{{ label }}</option>{% endfor %}
-                    </select>
-                    <button class="button" type="submit">{{ 'common.change'|trans }}</button>
-                </form>
-                <p class="row__sub">{{ 'memory.show.visibility_help'|trans }}</p>
-            </section>
-
-            <section class="doc-card" aria-labelledby="props-title">
-                <h2 class="doc-aside__title" id="props-title">{{ ux_icon('lucide:info') }}{{ 'document.properties'|trans }}</h2>
+        <aside class="props" aria-label="{{ 'memory.show.properties'|trans }}">
+            <section class="props__group" aria-labelledby="props-title">
+                <h2 id="props-title">{{ 'memory.show.properties'|trans }}</h2>
                 <dl class="kv">
-                    <div class="kv__group">
-                        <div class="kv__row"><dt>{{ 'memory.index.source'|trans }}</dt><dd>{{ meta.source in ['manual', 'demo', 'learn', 'aidd', 'mcp', 'connector', 'chat', 'shadow_answer'] ? ('memory.source.' ~ meta.source)|trans : meta.source }}{% if (meta.demo ?? false) and meta.source != 'demo' %} <span class="tag tag--demo">{{ 'common.demo'|trans }}</span>{% endif %}</dd></div>
-                        {% if meta.learned_from is defined %}<div class="kv__row"><dt>{{ 'memory.show.learned_from'|trans }}</dt><dd>{{ meta.learned_from.kind }} « {{ meta.learned_from.label }} »</dd></div>{% endif %}
-                    </div>
-                    {% if meta.evidence is defined %}
-                        <div class="kv__group"><div class="kv__row kv__row--stack"><dt>{{ 'proposal.evidence'|trans }}</dt><dd><q>{{ meta.evidence }}</q></dd></div></div>
-                    {% endif %}
-                    <div class="kv__group">
-                        <div class="kv__row"><dt>{{ 'memory.editor.created'|trans }}</dt><dd class="num">{{ memory.createdAt|format_datetime('medium', 'short') }}</dd></div>
-                        <div class="kv__row"><dt>{{ 'memory.editor.updated'|trans }}</dt><dd class="num">{{ memory.updatedAt|format_datetime('medium', 'short') }}</dd></div>
-                    </div>
+                    <div><dt>{{ 'memory.index.source'|trans }}</dt><dd>{{ include('memory/_source.html.twig', {source: memory.source}, with_context: false) }}</dd></div>
+                    {% if memory.agent %}<div><dt>{{ 'memory.index.agent'|trans }}</dt><dd><a href="{{ path('memory_index', {agent: memory.agent}) }}">{{ memory.agent }}</a></dd></div>{% endif %}
+                    {% if memory.session %}<div><dt>{{ 'memory.show.session'|trans }}</dt><dd><a class="mono" href="{{ path('memory_index', {session: memory.session}) }}">{{ memory.session }}</a></dd></div>{% endif %}
+                    {% if metadata.learned_from is defined %}<div><dt>{{ 'memory.show.learned_from'|trans }}</dt><dd>{{ metadata.learned_from.label }}</dd></div>{% endif %}
+                    {% if metadata.evidence is defined %}<div><dt>{{ 'proposal.evidence'|trans }}</dt><dd><q>{{ metadata.evidence }}</q></dd></div>{% endif %}
+                    <div><dt>{{ 'memory.editor.created'|trans }}</dt><dd class="num">{{ memory.createdAt|format_datetime('medium', 'short') }}</dd></div>
+                    <div><dt>{{ 'memory.editor.updated'|trans }}</dt><dd class="num">{{ memory.updatedAt|format_datetime('medium', 'short') }}</dd></div>
                 </dl>
             </section>
 
-            <form class="memory-aside__delete" method="post" action="{{ path('memory_delete', {id: memory.id}) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('delete-memory-' ~ memory.id) }}">
-                <button class="button button--ghost button--danger-text" type="submit" title="{{ 'memory.show.delete_help'|trans }}" data-confirm="{{ 'memory.show.delete_confirm'|trans }}" data-confirm-label="{{ 'common.delete'|trans }}"><twig:ux:icon name="lucide:trash-2" />{{ 'memory.show.delete'|trans }}</button>
-            </form>
+            {% set visibility = memory.visibility.value %}
+            {% set current = visibility == 'group' ? 'group:' ~ (memory.group ? memory.group.id : '') : visibility %}
+            <section class="props__group" aria-labelledby="visibility-title">
+                <h2 id="visibility-title">{{ 'form.memory.visibility'|trans }}</h2>
+                <form method="post" action="{{ path('memory_visibility', {id: memory.id}) }}" data-controller="autosubmit">
+                    <input type="hidden" name="_token" value="{{ csrf_token('visibility-memory-' ~ memory.id) }}">
+                    <label class="visually-hidden" for="visibility">{{ 'memory.show.who_sees'|trans }}</label>
+                    <select class="select" id="visibility" name="visibility" data-action="autosubmit#submit">
+                        {% for label, value in visibilities %}<option value="{{ value }}" {{ value == current ? 'selected' }}>{{ label }}</option>{% endfor %}
+                    </select>
+                </form>
+                <p class="help-text">{{ 'memory.show.visibility_help'|trans }}</p>
+            </section>
+
+            {% if replaces is not empty %}
+                <section class="props__group" aria-labelledby="replaces-title">
+                    <h2 id="replaces-title">{{ 'memory.show.replaces'|trans }}</h2>
+                    <ul class="history">{% for item in replaces %}<li><a href="{{ path('memory_show', {id: item.id}) }}">{{ item.text }}</a></li>{% endfor %}</ul>
+                </section>
+            {% endif %}
+
+            {% if removable %}
+                <div class="props__group">
+                    <div class="actions-row">
+                        {% if memory.active %}
+                            <form method="post" action="{{ path('memory_archive', {id: memory.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('archive-memory-' ~ memory.id) }}">
+                                <button class="button" type="submit"><twig:ux:icon name="lucide:archive" />{{ 'memory.show.archive'|trans }}</button>
+                            </form>
+                        {% endif %}
+                        <form method="post" action="{{ path('memory_delete', {id: memory.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('delete-memory-' ~ memory.id) }}">
+                            <button class="button button--danger" type="submit" data-confirm="{{ 'memory.show.delete_confirm'|trans }}" data-confirm-label="{{ 'common.delete'|trans }}"><twig:ux:icon name="lucide:trash-2" />{{ 'common.delete'|trans }}</button>
+                        </form>
+                    </div>
+                    <p class="help-text">{{ 'memory.show.archive_help'|trans }}</p>
+                </div>
+            {% endif %}
         </aside>
     </div>
 {% endblock %}

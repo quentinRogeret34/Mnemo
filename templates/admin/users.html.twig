@@ -2,74 +2,83 @@
 
 {% block title %}{{ 'admin.title'|trans }}{% endblock %}
 
-{% block crumbs %}<span class="crumbs__current">{{ 'admin.title'|trans }}</span>{% endblock %}
+{% block crumbs %}<span class="crumbs__current" aria-current="page">{{ 'admin.title'|trans }}</span>{% endblock %}
 
 {% block body %}
     {% set pending = users|filter(user => user.status.value == 'pending')|length %}
-    <div class="view-head">
-        <h1><twig:ux:icon name="lucide:users" />{{ 'nav.users'|trans }}</h1>
-        <span class="view-head__meta">{{ users|length }}{% if pending > 0 %} · {{ 'proposal.pending'|trans({count: pending}) }}{% endif %}</span>
+    <div class="page-head">
+        <h1>{{ 'nav.users'|trans }}</h1>
+        <span class="page-head__count">{{ users|length }}{% if pending > 0 %} · {{ 'proposal.pending'|trans({count: pending}) }}{% endif %}</span>
     </div>
 
     {% if users is empty %}
-        <p class="block__empty">{{ 'admin.empty'|trans }}</p>
+        <p class="empty-line">{{ 'admin.empty'|trans }}</p>
     {% else %}
-        <ul class="admin-list">
+        <ul class="settings">
             {% for user in users %}
-                <li class="panel">
-                    <form class="admin-row" method="post" action="{{ path('admin_user_update', {id: user.id}) }}">
+                <li>
+                    <form class="settings__section" method="post" action="{{ path('admin_user_update', {id: user.id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('admin-user-' ~ user.id) }}">
-                        <div class="admin-row__who">
-                            <span class="row__title"><span>{{ user.name }}</span>{% if user.status.value == 'pending' %}<span class="tag tag--demo">{{ 'admin.pending'|trans }}</span>{% endif %}</span>
-                            <span class="row__sub">{{ user.email }} · {{ user.provider }} · {{ user.lastLoginAt ? 'admin.seen'|trans({date: user.lastLoginAt|format_date('short')}) : 'admin.never'|trans }}</span>
+                        <div class="settings__intro">
+                            <h2>{{ user.name }}</h2>
+                            <p class="muted">{{ user.email }}<br>{{ user.provider }} · {{ user.lastLoginAt ? 'admin.seen'|trans({date: user.lastLoginAt|format_date('short')}) : 'admin.never'|trans }}</p>
+                            {% if user.status.value == 'pending' %}<p><span class="tag tag--alert">{{ 'admin.pending'|trans }}</span></p>{% endif %}
                         </div>
-                        <label class="visually-hidden" for="status-{{ user.id }}">{{ 'admin.status_of'|trans({name: user.name}) }}</label>
-                        <select class="select" id="status-{{ user.id }}" name="status">
-                            {% for status in enum_cases('App\\Enum\\UserStatus') %}<option value="{{ status.value }}" {{ user.status == status ? 'selected' }}>{{ status|trans }}</option>{% endfor %}
-                        </select>
-                        <label class="key-form__check"><input type="checkbox" name="super_admin" value="1" {{ user.superAdmin ? 'checked' }}> {{ 'admin.super_admin'|trans }}</label>
-                        <fieldset class="key-form__projects">
-                            <legend class="visually-hidden">{{ 'admin.groups_of'|trans({name: user.name}) }}</legend>
-                            {% for group in groups %}
-                                <label class="key-form__check"><input type="checkbox" name="groups[]" value="{{ group.id }}" {{ group.users.contains(user) ? 'checked' }}> {{ group.name }}</label>
-                            {% else %}
-                                <span class="row__sub">{{ 'admin.no_group'|trans }}</span>
-                            {% endfor %}
-                        </fieldset>
-                        <button class="button {{ user.status.value == 'pending' ? 'button--primary' }}" type="submit">{{ 'common.save'|trans }}</button>
+                        <div class="settings__fields">
+                            <div class="toolbar">
+                                <label class="visually-hidden" for="status-{{ user.id }}">{{ 'admin.status_of'|trans({name: user.name}) }}</label>
+                                <select class="select" id="status-{{ user.id }}" name="status">
+                                    {% for status in enum_cases('App\\Enum\\UserStatus') %}<option value="{{ status.value }}" {{ user.status == status ? 'selected' }}>{{ status|trans }}</option>{% endfor %}
+                                </select>
+                                <label class="check"><input type="checkbox" name="super_admin" value="1" {{ user.superAdmin ? 'checked' }}> {{ 'admin.super_admin'|trans }}</label>
+                            </div>
+                            <fieldset class="choices">
+                                <legend class="visually-hidden">{{ 'admin.groups_of'|trans({name: user.name}) }}</legend>
+                                {% for group in groups %}
+                                    <label class="check"><input type="checkbox" name="groups[]" value="{{ group.id }}" {{ group.users.contains(user) ? 'checked' }}> {{ group.name }}</label>
+                                {% else %}
+                                    <span class="muted">{{ 'admin.no_group'|trans }}</span>
+                                {% endfor %}
+                            </fieldset>
+                            <div class="form-actions"><button class="button {{ user.status.value == 'pending' ? 'button--primary' }}" type="submit">{{ 'common.save'|trans }}</button></div>
+                        </div>
                     </form>
                 </li>
             {% endfor %}
         </ul>
     {% endif %}
 
-    <section class="block" aria-labelledby="groups-title">
-        <div class="block__head"><h2 id="groups-title">{{ 'admin.groups'|trans }}</h2><span class="block__count">{{ groups|length }}</span></div>
-        <form class="inline-form admin-group-new" method="post" action="{{ path('admin_group_create') }}">
+    <section class="section" aria-labelledby="groups-title">
+        <div class="section__head"><h2 id="groups-title">{{ 'admin.groups'|trans }}</h2></div>
+        <form class="toolbar" method="post" action="{{ path('admin_group_create') }}">
             <input type="hidden" name="_token" value="{{ csrf_token('admin-group-create') }}">
             <label class="visually-hidden" for="group-name">{{ 'admin.group_name'|trans }}</label>
-            <input class="input" id="group-name" type="text" name="name" maxlength="100" placeholder="{{ 'admin.group_placeholder'|trans }}" required>
+            <div class="search"><input class="input" id="group-name" type="text" name="name" maxlength="100" placeholder="{{ 'admin.group_placeholder'|trans }}" required></div>
             <button class="button" type="submit"><twig:ux:icon name="lucide:plus" />{{ 'admin.group_create'|trans }}</button>
         </form>
-        <ul class="admin-list">
+        <ul class="settings">
             {% for group in groups %}
-                <li class="panel">
-                    <form class="admin-row" method="post" action="{{ path('admin_group_update', {id: group.id}) }}">
+                <li>
+                    <form class="settings__section" method="post" action="{{ path('admin_group_update', {id: group.id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('admin-group-' ~ group.id) }}">
-                        <div class="admin-row__who">
-                            <span class="row__title"><span>{{ group.name }}</span></span>
-                            <span class="row__sub">{{ 'admin.members'|trans({count: group.users|length}) }}{% if group.users is not empty %} : {{ group.users|map(user => user.name)|join(', ') }}{% endif %}</span>
+                        <div class="settings__intro">
+                            <h3>{{ group.name }}</h3>
+                            <p class="muted">{{ 'admin.members'|trans({count: group.users|length}) }}{% if group.users is not empty %} : {{ group.users|map(user => user.name)|join(', ') }}{% endif %}</p>
                         </div>
-                        <fieldset class="key-form__projects">
-                            <legend class="visually-hidden">{{ 'admin.group_projects'|trans({name: group.name}) }}</legend>
-                            {% for project in projects %}
-                                <label class="key-form__check"><input type="checkbox" name="projects[]" value="{{ project.slug }}" {{ group.projects.contains(project) ? 'checked' }}> {{ project.name }}</label>
-                            {% else %}
-                                <span class="row__sub">{{ 'nav.no_project'|trans }}</span>
-                            {% endfor %}
-                        </fieldset>
-                        <button class="button" type="submit">{{ 'common.save'|trans }}</button>
-                        <button class="button button--danger" type="submit" name="delete" value="1" data-confirm="{{ 'admin.group_delete_confirm'|trans({name: group.name}) }}" data-confirm-label="{{ 'common.delete'|trans }}"><twig:ux:icon name="lucide:trash-2" />{{ 'common.delete'|trans }}</button>
+                        <div class="settings__fields">
+                            <fieldset class="choices">
+                                <legend class="visually-hidden">{{ 'admin.group_projects'|trans({name: group.name}) }}</legend>
+                                {% for project in projects %}
+                                    <label class="check"><input type="checkbox" name="projects[]" value="{{ project.slug }}" {{ group.projects.contains(project) ? 'checked' }}> {{ project.name }}</label>
+                                {% else %}
+                                    <span class="muted">{{ 'nav.no_project'|trans }}</span>
+                                {% endfor %}
+                            </fieldset>
+                            <div class="form-actions">
+                                <button class="button" type="submit">{{ 'common.save'|trans }}</button>
+                                <button class="button button--danger" type="submit" name="delete" value="1" data-confirm="{{ 'admin.group_delete_confirm'|trans({name: group.name}) }}" data-confirm-label="{{ 'common.delete'|trans }}">{{ 'common.delete'|trans }}</button>
+                            </div>
+                        </div>
                     </form>
                 </li>
             {% endfor %}

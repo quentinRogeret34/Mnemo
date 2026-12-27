@@ -11,13 +11,14 @@ final class Version20261227100000 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return 'V2: drop the tables of the software factory, the grooming, and the addon marketplace';
+        return 'V2: the tables of the software factory, the grooming and the addon marketplace move to the schema v1';
     }
 
     public function up(Schema $schema): void
     {
+        $this->addSql('CREATE SCHEMA IF NOT EXISTS v1');
         foreach (['swarm_order', 'swarm_node', 'swarm_message', 'swarm_run', 'agent_session_event', 'agent_session', 'addon_installation', 'grooming_run'] as $table) {
-            $this->addSql('DROP TABLE '.$table);
+            $this->addSql('ALTER TABLE '.$table.' SET SCHEMA v1');
         }
         $this->addSql('ALTER TABLE project ALTER webhook_events SET DEFAULT \'["shadow_blocker"]\'');
     }

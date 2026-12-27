@@ -3,8 +3,9 @@
 namespace App\Twig\Components;
 
 use App\Entity\Project;
-use App\Graph\KnowledgeReader;
 use App\Project\ProjectResolver;
+use App\Repository\MemoryRepository;
+use App\Repository\ProposalRepository;
 use App\Security\ProjectScope;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
@@ -14,7 +15,8 @@ final class Sidebar
     public ?Project $project = null;
 
     public function __construct(
-        private readonly KnowledgeReader $knowledgeReader,
+        private readonly MemoryRepository $memories,
+        private readonly ProposalRepository $proposals,
         private readonly ProjectScope $projectScope,
         private readonly ProjectResolver $projectResolver,
     ) {
@@ -33,29 +35,13 @@ final class Sidebar
         return $this->projectScope->projects();
     }
 
-    /**
-     * A caller limited to some projects has no view across all of them: the workspace entries are hidden.
-     */
-    public function isScoped(): bool
-    {
-        return null !== $this->projectScope->slugs();
-    }
-
     public function getMemoryCount(): int
     {
-        return $this->knowledgeReader->memoryCount();
+        return $this->memories->countActive($this->project);
     }
 
     public function getPendingProposals(): int
     {
-        return $this->knowledgeReader->pendingProposals($this->project);
-    }
-
-    /**
-     * @return array{documents: int, memories: int, rules: int, rules_to_review: int, files: int}|null
-     */
-    public function getCounts(): ?array
-    {
-        return null === $this->project ? null : $this->knowledgeReader->counts($this->project);
+        return $this->proposals->countPending($this->project);
     }
 }

@@ -1,156 +1,74 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'nav.settings'|trans }} · {{ project.name }}{% endblock %}
+{% block title %}{{ 'nav.project_settings'|trans }} · {{ project.name }}{% endblock %}
 
-{% block crumbs %}
-    <a href="{{ path('project_show', {slug: project.slug}) }}">{{ project.name }}</a>
-    <span class="crumbs__sep" aria-hidden="true">/</span>
-    <span class="crumbs__current">{{ 'nav.settings'|trans }}</span>
-{% endblock %}
+{% block crumbs %}{{ include('_crumbs.html.twig', {label: 'nav.project_settings'|trans}) }}{% endblock %}
 
 {% block body %}
-    <div class="view-head">
-        <h1><twig:ux:icon name="lucide:settings" />{{ 'nav.settings'|trans }}</h1>
-        <span class="view-head__meta mono">{{ project.slug }}</span>
+    {% set token = csrf_token('project-' ~ project.id) %}
+    <div class="page-head">
+        <h1>{{ project.name }}</h1>
+        <span class="page-head__count">{{ project.slug }}</span>
     </div>
 
-    {% set token = csrf_token('project-' ~ project.id) %}
     {% if project.archived %}
-        <form class="archived-banner" role="status" method="post" action="{{ path('project_restore', {slug: project.slug}) }}">
+        <form class="notice" role="status" method="post" action="{{ path('project_restore', {slug: project.slug}) }}">
             <input type="hidden" name="_token" value="{{ token }}">
-            <strong>{{ 'project.settings.archived'|trans }}</strong>
-            <span class="row__sub">{{ 'project.settings.archived_text'|trans }}</span>
+            <p><strong>{{ 'project.settings.archived'|trans }}</strong> {{ 'project.settings.archived_text'|trans }}</p>
             <button class="button" type="submit"><twig:ux:icon name="lucide:archive-restore" />{{ 'project.settings.restore'|trans }}</button>
         </form>
     {% endif %}
 
-    {{ form_start(form, {attr: {class: 'form-stack project-settings', novalidate: 'novalidate'}}) }}
-        <fieldset>
-            <legend>{{ 'project.settings.project'|trans }}</legend>
-            {{ form_errors(form) }}
-            {{ form_row(form.name) }}
-            {{ form_row(form.repository) }}
-            {{ form_row(form.repositoryPath) }}
-            {% if form.groups is defined %}{{ include('project/_groups.html.twig', {field: form.groups}) }}{% endif %}
-        </fieldset>
-        <fieldset>
-            <legend>{{ 'nav.llm'|trans }}</legend>
-            {{ form_row(form.chatModel) }}
-            {{ form_row(form.embeddingModel) }}
-            <div class="checkbox-field">
-                <label class="checkbox-field__label">
-                    {{ form_widget(form.autoGarden) }}
-                    <span>{{ form.autoGarden.vars.label|trans }}</span>
-                </label>
-                <p class="help-text">
-                    {{ form.autoGarden.vars.help|trans }}
-                    {% if project.lastAutoGardenAt %}
-                        · {{ 'project.settings.last_auto_garden'|trans({date: project.lastAutoGardenAt|format_datetime('short', 'short')}) }}
-                    {% endif %}
-                </p>
+    {{ form_start(form, {attr: {class: 'settings form-stack__sections', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        <section class="settings__section" aria-labelledby="identity-title">
+            <div class="settings__intro"><h2 id="identity-title">{{ 'project.settings.project'|trans }}</h2><p class="muted">{{ 'project.settings.project_text'|trans }}</p></div>
+            <div class="form-stack">
+                {{ form_row(form.name) }}
+                {{ form_row(form.repository) }}
+                {{ form_row(form.repositoryPath) }}
+                {% if form.groups is defined %}{{ include('project/_groups.html.twig', {field: form.groups}) }}{% endif %}
             </div>
-        </fieldset>
-        <fieldset id="notifications">
-            <legend>{{ 'project.settings.notifications'|trans }}</legend>
-            <div class="webhook-formats">
-                <span class="form-label">{{ form.webhookFormat.vars.label|trans }}</span>
-                <div class="webhook-format-grid" role="radiogroup" aria-label="{{ form.webhookFormat.vars.label|trans }}">
-                    {% for child in form.webhookFormat %}
-                        <label class="webhook-format-card">
-                            {{ form_widget(child) }}
-                            <span class="webhook-format-card__body">
-                                {{ include('_brand_logo.html.twig', {brand: child.vars.value, badge: true, size: 'sm'}) }}
-                                <span class="webhook-format-card__name">{{ child.vars.label|trans }}</span>
-                            </span>
-                        </label>
-                    {% endfor %}
+        </section>
+        <section class="settings__section" aria-labelledby="models-title">
+            <div class="settings__intro"><h2 id="models-title">{{ 'nav.llm'|trans }}</h2><p class="muted">{{ 'project.settings.llm_text'|trans }}</p></div>
+            <div class="form-stack">
+                {{ form_row(form.chatModel) }}
+                {{ form_row(form.embeddingModel) }}
+                <div>
+                    <label class="check">{{ form_widget(form.autoGarden) }}{{ form.autoGarden.vars.label|trans }}</label>
+                    <p class="help-text">{{ form.autoGarden.vars.help|trans }}{% if project.lastAutoGardenAt %} {{ 'project.settings.last_auto_garden'|trans({date: project.lastAutoGardenAt|format_datetime('short', 'short')}) }}{% endif %}</p>
                 </div>
-                {{ form_errors(form.webhookFormat) }}
-                {% do form.webhookFormat.setRendered %}
+                <div class="form-actions"><button class="button button--primary" type="submit">{{ 'common.save'|trans }}</button></div>
             </div>
-            {{ form_row(form.webhookUrl) }}
-            {% if project.hasWebhook %}
-                <div class="checkbox-field">
-                    <label class="checkbox-field__label">
-                        {{ form_widget(form.clearWebhook) }}
-                        <span>{{ form.clearWebhook.vars.label|trans }}</span>
-                    </label>
-                </div>
-            {% else %}
-                {% do form.clearWebhook.setRendered %}
-            {% endif %}
-            <div class="webhook-events">
-                <span class="form-label">{{ form.webhookEvents.vars.label|trans }}</span>
-                {% for child in form.webhookEvents %}
-                    <label class="checkbox-field__label">
-                        {{ form_widget(child) }}
-                        <span>{{ child.vars.label|trans }}</span>
-                    </label>
-                {% endfor %}
-            </div>
-            <div class="upload__actions">
-                <button class="button button--primary" type="submit">{{ 'common.save_settings'|trans }}</button>
-            </div>
-        </fieldset>
+        </section>
     {{ form_end(form) }}
 
-    {% if project.hasWebhook %}
-        <form class="inline-form" method="post" action="{{ path('project_webhook_test', {slug: project.slug}) }}">
-            <input type="hidden" name="_token" value="{{ token }}">
-            <button class="button" type="submit">{{ include('_brand_logo.html.twig', {brand: project.webhookFormat.value}) }}{{ 'project.settings.webhook_test'|trans }}</button>
-            <span class="row__sub webhook-configured">{{ 'project.settings.webhook_configured'|trans({format: project.webhookFormat|trans}) }}</span>
-        </form>
-    {% endif %}
-
-    <section class="block" aria-labelledby="connectors-title">
-        <div class="block__head">
-            <h2 id="connectors-title">{{ 'project.settings.connectors'|trans }}</h2>
-            <span class="view-head__meta">{{ connectors|length }}</span>
+    <section class="settings__section" id="danger" aria-labelledby="danger-title">
+        <div class="settings__intro"><h2 id="danger-title">{{ 'project.settings.danger'|trans }}</h2><p class="muted">{{ 'project.settings.danger_text'|trans }}</p></div>
+        <div class="form-actions">
+            {% if not project.archived %}
+                <form method="post" action="{{ path('project_archive', {slug: project.slug}) }}">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <button class="button" type="submit" data-confirm="{{ 'project.archive_confirm'|trans({name: project.name}) }}" data-confirm-label="{{ 'project.archive'|trans }}"><twig:ux:icon name="lucide:archive" />{{ 'project.archive'|trans }}</button>
+                </form>
+            {% endif %}
+            <button class="button button--danger" type="button" commandfor="project-delete" command="show-modal"><twig:ux:icon name="lucide:trash-2" />{{ 'common.delete'|trans }}</button>
         </div>
-        {% if connectors is empty %}
-            <p class="block__empty">{{ 'project.settings.no_connector'|trans }}</p>
-        {% else %}
-            <ul class="list">
-                {% for connector in connectors %}
-                    <li>
-                        <{{ scoped ? 'div' : 'a' }} class="row" {% if not scoped %}href="{{ path('connector_show', {id: connector.id}) }}"{% endif %}>
-                            <span class="connector-row__lead">
-                                {{ include('_brand_logo.html.twig', {connector: connector, badge: true, size: 'sm'}) }}
-                                <span class="code-chip">{{ connector.mode.api ? connector.mode.value|upper : connector.transport.value|upper }}</span>
-                            </span>
-                            <span class="row__title"><span>{{ connector.name }}</span><span class="row__sub">{{ connector.mode|trans }}</span></span>
-                            <span class="row__meta">{{ include('connector/_status.html.twig') }}</span>
-                        </{{ scoped ? 'div' : 'a' }}>
-                    </li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-        {% if github_oauth %}
-            <p class="project-settings__action"><a class="button" href="{{ path('github_repositories', {project: project.slug}) }}">{{ include('_brand_logo.html.twig', {brand: 'github'}) }}{{ 'palette.github'|trans }}</a></p>
-        {% endif %}
     </section>
 
-    <section class="danger-zone" id="danger" aria-label="{{ 'project.settings.danger'|trans }}">
-        {% if not project.archived %}
-            <form method="post" action="{{ path('project_archive', {slug: project.slug}) }}">
-                <input type="hidden" name="_token" value="{{ token }}">
-                <button class="button" type="submit" data-confirm="{{ 'project.archive_confirm'|trans({name: project.name}) }}" data-confirm-label="{{ 'project.archive'|trans }}"><twig:ux:icon name="lucide:archive" />{{ 'project.settings.archive'|trans }}</button>
-            </form>
-        {% endif %}
-        <button class="button button--danger" type="button" commandfor="project-delete" command="show-modal"><twig:ux:icon name="lucide:trash-2" />{{ 'project.settings.delete'|trans }}</button>
-        <span class="row__sub">{{ 'project.settings.danger_text'|trans }}</span>
-    </section>
-
-    <dialog class="dialog" id="project-delete" closedby="any" aria-labelledby="project-delete-title">
-        <h2 class="dialog__title" id="project-delete-title">{{ 'project.settings.delete_title'|trans({name: project.name}) }}</h2>
-        <p class="dialog__text">{{ 'project.settings.delete_text'|trans({count: connectors|length}) }}</p>
-        <form class="key-form project-delete" method="post" action="{{ path('project_delete', {slug: project.slug}) }}">
+    <dialog class="dialog" id="project-delete" closedby="any" aria-labelledby="project-delete-title" data-controller="dialog">
+        <h2 id="project-delete-title">{{ 'project.settings.delete_title'|trans({name: project.name}) }}</h2>
+        <p class="dialog__text">{{ 'project.settings.delete_text'|trans }}</p>
+        <form class="form-stack" method="post" action="{{ path('project_delete', {slug: project.slug}) }}">
             <input type="hidden" name="_token" value="{{ token }}">
-            <label for="project-delete-confirm">{{ 'project.settings.retype'|trans({slug: '<code class="mono">' ~ project.slug|e ~ '</code>'})|raw }}</label>
-            <input class="input" id="project-delete-confirm" type="text" name="confirm" required pattern="{{ project.slug }}" title="{{ 'project.settings.retype_title'|trans({slug: project.slug}) }}" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <div>
+                <label for="project-delete-confirm">{{ 'project.settings.retype'|trans({slug: '<code>' ~ project.slug|e ~ '</code>'})|raw }}</label>
+                <input id="project-delete-confirm" type="text" name="confirm" required pattern="{{ project.slug }}" title="{{ 'project.settings.retype_title'|trans({slug: project.slug}) }}" autocomplete="off" autocapitalize="off" spellcheck="false">
+            </div>
             <div class="dialog__actions">
                 <button class="button" type="button" commandfor="project-delete" command="close" autofocus>{{ 'common.cancel'|trans }}</button>
-                <button class="button button--danger" type="submit"><twig:ux:icon name="lucide:trash-2" />{{ 'project.settings.delete_forever'|trans }}</button>
+                <button class="button button--danger" type="submit">{{ 'project.settings.delete_forever'|trans }}</button>
             </div>
         </form>
     </dialog>

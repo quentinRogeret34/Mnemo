@@ -2,10 +2,11 @@
 
 namespace App\Proposal;
 
-use App\Entity\Node;
+use App\Entity\Memory;
 use App\Entity\Proposal;
 use App\Enum\ProposalKind;
 use App\Enum\ProposalStatus;
+use App\Learn\Reconciliation;
 use App\Proposal\Handler\ProposalApplyResult;
 use App\Proposal\Handler\ProposalHandlerInterface;
 use Doctrine\ORM\EntityManagerInterface;
@@ -13,12 +14,14 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * Applies or rejects what a human decided about a proposal by delegating to the matching ProposalHandlerInterface. Flushes.
- * Learning proposals whose signal score falls between AUTO_APPLY_SCORE_THRESHOLD and AUTO_APPLY_SCORE_MAX (inclusive) can be auto-applied without manual review.
+ * A learning that completes the memory needs no review; one that supersedes or retracts a memory does, unless its signal
+ * is between AUTO_APPLY_SCORE_THRESHOLD and AUTO_APPLY_SCORE_MAX (inclusive).
  */
 final class ProposalApplier
 {
     public const AUTO_APPLY_SCORE_THRESHOLD = 8.0;
     public const AUTO_APPLY_SCORE_MAX = 10.0;
+    public const WITHOUT_CONFLICT = [Reconciliation::NEW, Reconciliation::UPDATES];
 
     /**
      * @param iterable<ProposalHandlerInterface> $handlers
@@ -36,14 +39,13 @@ final class ProposalApplier
             return false;
         }
 
-        $score = $proposal->getPayload()['score'] ?? null;
-        if (!\is_int($score) && !\is_float($score) && !(\is_string($score) && is_numeric($score))) {
-            return false;
+        $payload = $proposal->getPayload();
+        if (\in_array($payload['reconciliation'] ?? Reconciliation::NEW, self::WITHOUT_CONFLICT, true)) {
+            return true;
         }
+        $score = $payload['score'] ?? null;
 
-        $numeric = (float) $score;
-
-        return $numeric >= self::AUTO_APPLY_SCORE_THRESHOLD && $numeric <= self::AUTO_APPLY_SCORE_MAX;
+        return is_numeric($score) && $score >= self::AUTO_APPLY_SCORE_THRESHOLD && $score <= self::AUTO_APPLY_SCORE_MAX;
     }
 
     /**
@@ -65,15 +67,15 @@ final class ProposalApplier
     }
 
     /**
-     * @param array{lesson?: string, keep?: int, title?: string, statement?: string, name?: string, description?: string, content?: string} $input
+     * @param array{lesson?: string, keep?: int} $input
      */
-    public function apply(Proposal $proposal, array $input = []): ?Node
+    public function apply(Proposal $proposal, array $input = []): ?Memory
     {
-        return $this->applyWithResult($proposal, $input)->node;
+        return $this->applyWithResult($proposal, $input)->memory;
     }
 
     /**
-     * @param array{lesson?: string, keep?: int, title?: string, statement?: string, name?: string, description?: string, content?: string} $input
+     * @param array{lesson?: string, keep?: int} $input
      */
     public function applyWithResult(Proposal $proposal, array $input = [], bool $autoApplied = false): ProposalApplyResult
     {

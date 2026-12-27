@@ -1,0 +1,68 @@
+{% set p = proposal.payload %}
+{% set learning = proposal.kind.value == 'learning' %}
+{% set change = learning ? p.reconciliation : proposal.kind.value %}
+{% set retract = change == 'retracts' %}
+<article class="review" id="proposal-{{ proposal.id }}" aria-labelledby="proposal-{{ proposal.id }}-title">
+    <form method="post" action="{{ path('proposal_apply', {id: proposal.id}|merge(query)) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('proposal-' ~ proposal.id) }}">
+
+        <header class="review__head">
+            <h2 id="proposal-{{ proposal.id }}-title">{{ ('proposal.title.' ~ change)|trans }}</h2>
+            <p class="review__meta">
+                {% if learning %}{{ include('memory/_type.html.twig', {type: p.type}, with_context: false) }}{% endif %}
+                {% if proposal.project %}<span>{{ proposal.project.name }}</span>{% endif %}
+                {% if learning and p.source is defined %}<span>{{ p.source.label }}</span>{% endif %}
+                <time datetime="{{ proposal.createdAt|date('c') }}">{{ proposal.createdAt|format_datetime('medium', 'short') }}</time>
+            </p>
+        </header>
+
+        {% if learning %}
+            <div class="review__pair">
+                {% if p.target_id ?? null %}
+                    <div class="review__side">
+                        <span class="review__label">{{ 'proposal.current'|trans }}</span>
+                        <p>{% if change == 'updates' %}{{ p.target_text }}{% else %}<del>{{ p.target_text }}</del>{% endif %}</p>
+                        <p><a class="muted" href="{{ path('memory_show', {id: p.target_id}) }}">{{ 'proposal.open_memory'|trans }}</a></p>
+                    </div>
+                {% endif %}
+                {% if not retract %}
+                    <div class="review__side">
+                        <label class="review__label" for="lesson-{{ proposal.id }}">{{ (p.target_id ?? null ? 'proposal.proposed' : 'proposal.lesson')|trans }}</label>
+                        <textarea class="textarea" id="lesson-{{ proposal.id }}" name="lesson" rows="4" maxlength="{{ constant('App\\Entity\\Memory::MAX_LENGTH') }}">{{ p.lesson }}</textarea>
+                    </div>
+                {% endif %}
+            </div>
+        {% else %}
+            <fieldset>
+                <legend class="review__label">{{ ('proposal.keep.' ~ change)|trans }}</legend>
+                <div class="review__pair">
+                    {% for side in ['a', 'b'] %}
+                        <div class="review__side">
+                            <label class="review__choice"><input type="radio" name="keep" value="{{ p[side ~ '_id'] }}" {{ side == 'a' ? 'checked' }}><span>{{ p[side ~ '_text'] }}</span></label>
+                            <p><a class="muted" href="{{ path('memory_show', {id: p[side ~ '_id']}) }}">{{ 'proposal.open_memory'|trans }}</a></p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+        {% endif %}
+
+        <dl class="kv review__why">
+            {% if p.reason ?? null %}<div><dt>{{ 'proposal.why'|trans }}</dt><dd>{{ p.reason }}</dd></div>{% endif %}
+            {% if p.evidence ?? null %}<div><dt>{{ 'proposal.evidence'|trans }}</dt><dd><q>{{ p.evidence }}</q></dd></div>{% endif %}
+            {% if p.files ?? [] %}<div><dt>{{ 'memory.editor.files'|trans }}</dt><dd>{% for file in p.files %}<code>{{ file }}</code>{{ not loop.last ? ', ' }}{% endfor %}</dd></div>{% endif %}
+            {% if p.score ?? null %}<div><dt>{{ 'proposal.score'|trans }}</dt><dd>{{ p.score }}/10 <span class="muted">{{ 'proposal.axes'|trans({durability: p.axes.durability, reuse: p.axes.reuse, fit: p.axes.project_fit, risk: p.axes.risk}) }}</span></dd></div>{% endif %}
+        </dl>
+
+        <footer class="review__foot">
+            <button class="button button--primary" type="submit"><twig:ux:icon name="lucide:check" />{{ ('proposal.apply.' ~ change)|trans }}</button>
+            <button class="button" type="submit" formaction="{{ path('proposal_reject', {id: proposal.id}|merge(query)) }}">{{ 'proposal.reject'|trans }}</button>
+            {% if learning %}
+                <label class="visually-hidden" for="reason-{{ proposal.id }}">{{ 'proposal.reject_reason.label'|trans }}</label>
+                <select class="select" id="reason-{{ proposal.id }}" name="reason">
+                    <option value="">{{ 'proposal.reject_reason.placeholder'|trans }}</option>
+                    {% for reason in ['too_obvious', 'wrong', 'outdated', 'duplicate'] %}<option value="{{ reason }}">{{ ('proposal.reject_reason.' ~ reason)|trans }}</option>{% endfor %}
+                </select>
+            {% endif %}
+        </footer>
+    </form>
+</article>

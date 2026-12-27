@@ -2,8 +2,9 @@
 
 {% block title %}{{ 'nav.wiki'|trans }}{% endblock %}
 
-{% block crumbs %}<span class="crumbs__current">{{ 'nav.wiki'|trans }}</span>{% endblock %}
+{% block crumbs %}<span class="crumbs__current" aria-current="page">{{ 'nav.wiki'|trans }}</span>{% endblock %}
 
 {% block body %}
+    <div class="page-head"><h1>{{ 'nav.wiki'|trans }}</h1></div>
     {{ include(['wiki/_content.' ~ app.request.locale ~ '.html.twig', 'wiki/_content.en.html.twig']) }}
 {% endblock %}

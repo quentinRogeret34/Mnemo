@@ -5,7 +5,7 @@ namespace App\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Encrypts the secrets kept in the database (tokens obtained by OAuth) with a key derived from APP_SECRET.
+ * Encrypts the secrets kept in the database (the API key of the LLM) with a key derived from APP_SECRET.
  */
 final class SecretBox
 {
@@ -38,6 +38,6 @@ final class SecretBox
             ? sodium_crypto_secretbox_open(substr($bytes, \SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($bytes, 0, \SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $this->key)
             : false;
 
-        return false === $value ? throw new \RuntimeException('Jeton OAuth illisible (APP_SECRET a changé ?) : reconnecter le compte sur la page du connecteur.') : $value;
+        return false === $value ? throw new \RuntimeException('Clé illisible (APP_SECRET a changé ?) : la saisir de nouveau dans les réglages des modèles.') : $value;
     }
 }

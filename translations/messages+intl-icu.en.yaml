@@ -1,44 +1,19 @@
 activity:
-    action:
-        business_rule: 'Business rule added'
-        change_request: 'Pull request'
-        commit: Commit
-        document: 'Document imported'
-        issue: Issue
-        memory: 'Memory added'
-    all_types: 'All types'
-    by: by
-    by_type: 'Entries by type'
-    connector: Connector
-    created: Created
-    details: Details
-    empty: 'Nothing entered the graph over the period'
-    empty_text: 'Commits and tickets come with the connectors, documents and memories as soon as they are added.'
-    entries: '{count, plural, =0 {No entry} one {# entry} other {# entries}}'
-    feed: Feed
-    feed_title: 'Activity feed'
-    filter_type: 'Filter by type'
+    calls: '{count, plural, one {# call} other {# calls}}'
+    client: Agent
+    duration: Duration
+    empty: 'No agent call yet'
+    empty_text: 'Calls show here as soon as an agent reads or writes a memory.'
+    filter_kind: 'Filter the calls'
     kind:
-        commit: commit
-        document: document
-        memory: memory
-        rule: rule
-    lede: 'What entered the graph: the work fetched by the connectors, the documents dropped and the memories added.'
-    no_match: 'No entry matches.'
-    no_run: 'No sync. A connector runs by hand, or on its own if it is scheduled and the {worker} service runs.'
-    run_counts: '{created} created · {updated} updated'
-    runs: Syncs
-    search: 'Search the feed'
-    see_more: 'See more ({count, plural, one {# entry} other {# entries}})'
-    state: State
-    trigger: Trigger
-    trigger_manual: manual
-    trigger_schedule: scheduled
-    trigger_webhook: webhook
-    type:
-        commit: Commits
-        ticket: 'PRs, MRs and issues'
-    updated: Updated
+        failed: Failures
+        read: Reads
+        write: Writes
+    memories: Memories
+    no_match: 'No call matches.'
+    query: Query
+    search: 'Search the queries'
+    tool: Tool
     when: When
 admin:
     empty: 'No account. An email listed in APP_ADMIN_EMAILS becomes super admin at its first sign-in with a provider.'
@@ -48,9 +23,7 @@ admin:
     group_placeholder: 'Back-end team'
     group_projects: 'Projects of the group {name}'
     groups: Groups
-    groups_help: 'A group gives its members access to its projects, and lets you share a memory with them only.'
     groups_of: 'Groups of {name}'
-    lede: 'An account is created at the first sign-in with GitHub, GitLab or Google, then waits here to be activated. A user only sees the projects of their groups; a super admin sees everything and manages this page.'
     members: '{count, plural, one {# member} other {# members}}'
     never: 'never signed in'
     no_group: 'No group'
@@ -59,673 +32,61 @@ admin:
     status_of: 'Status of {name}'
     super_admin: 'Super admin'
     title: 'Users and groups'
-agent:
-    content: Content
-    delete_confirm: 'Delete {name}?'
-    draft: 'Generate from a request'
-    draft_submit: 'Draft the proposal'
-    draft_text: 'Describe the need: AI drafts the file from the memories, documents and business rules of the project closest to it. It lands in “To review” before being served to the agents.'
-    edit: 'Edit {name}'
-    empty: 'No skill'
-    empty_text: 'Write a skill, a command or a subagent here: every machine connected to the project gets it, without committing anything to the repository.'
-    lede: 'Skills, commands and subagents of the project. The plugin writes them into the {folder} folder of every Claude Code connected to the project, at the start of its sessions, and removes those deleted here. A local file of the same name is never overwritten.'
-    new: 'New skill'
-    new_long: 'New skill, command or subagent'
-    propose: 'Propose AI updates'
-    updated: Updated
-alignment:
-    action:
-        answer: Answer
-        link_code: 'Link code'
-        validate: Validate
-    cell:
-        blockers: '{count, plural, one {# blocker} other {# blockers}}'
-        clear: Clear
-        code_inferred: '{count} inferred'
-        code_verified: '{count} verified'
-        decisions: '{count, plural, one {# decision} other {# decisions}}'
-        missing: Missing
-        no_code: 'No code'
-        open_shadow: '{count, plural, one {# open} other {# open}}'
-        refuted: '{count, plural, one {# refuted memory} other {# refuted memories}}'
-        unchecked: Unchecked
-    col:
-        code: Code
-        health: 'PR / Health'
-        readiness: Score
-        rule: 'Business rule'
-        shadow: 'Blind spots'
-        source: Spec
-        validation: Validation
-    empty: 'No business rule recorded in this scope.'
-    empty_filtered: 'No business rule matches this filter.'
-    filter:
-        aligned: Aligned
-        drift: 'In drift'
-        label: 'Filter by alignment state'
-        to_clarify: 'To clarify'
-        unlinked: Unlinked
-    kpi:
-        aligned: 'Aligned rules'
-        blockers: 'Blocking questions'
-        code: 'Linked to code'
-        drift: 'Rules in drift'
-        refuted: '{count, plural, =0 {no refuted memory} one {# refuted memory} other {# refuted memories}}'
-        sources: '{count} with source document'
-        to_clarify: '{count, plural, =0 {none to clarify} one {# to clarify} other {# to clarify}}'
-        validated: '{validated} / {total} validated'
-    lede: 'Unified Spec ↔ Rule ↔ Blind spots ↔ Code ↔ PR view: spot immediately where the Business ↔ Dev chain breaks.'
 app:
     name: Mnemo
 appearance:
     accent: 'Accent colour'
-    accent_help: 'The colours of the charts and of the memory graph do not change.'
-    amber: Amber
-    contrast: Contrast
-    contrast_help: 'Stronger secondary text and borders, underlined links. Always on when the system asks for more contrast.'
+    blue: Blue
     contrast_more: 'High contrast'
+    coral: Coral
     currently_dark: '(currently dark)'
     currently_light: '(currently light)'
     dark: Dark
-    green: Green
-    ink: 'Ink blue'
     language: Language
-    language_help: 'Saved for this session. Without a choice, the language of the browser is used.'
     language_submit: 'Change the language'
-    lede: 'These settings are saved in this browser and apply at once. Without JavaScript, the interface follows the system preferences.'
     light: Light
-    slate: Slate
+    night: Night
+    reading: Reading
     system: System
     text_large: Large
     text_normal: Normal
-    text_size: 'Text size'
     theme: Theme
-briefing:
-    ai_empty: 'No summary generated for this period yet.'
-    ai_summary: 'AI business summary'
-    blockers_title: '{count, plural, one {# blocking issue to resolve} other {# blocking issues to resolve}}'
-    commits_toggle: '{count, plural, one {# recent commit} other {# recent commits}}'
-    configure_webhook: 'Configure a Slack / Discord / Teams webhook'
-    copy_markdown: 'Copy Markdown'
-    decisions: 'Decisions recorded'
-    decisions_clarifications: 'Decisions & clarifications'
-    decisions_clarifications_empty: 'No decision or clarification recorded over this period.'
-    decisions_empty: 'No decision recorded over this period.'
-    dev_activity: 'Engineering deliveries'
-    dev_counts: '{prs} PRs/tickets · {commits} commits'
-    dev_empty: 'No commit or PR synced over this period.'
-    export_desc: 'Ready to paste into Slack, Notion or a sprint demo.'
-    export_title: 'Markdown export'
-    gauge:
-        aria: 'Business and code alignment: {score}%'
-        aria_empty: 'Business and code alignment not computed'
-        label: Alignment
-        no_rules: 'No business rule defined'
-        to_review: '{count} to review'
-        validated: '{count} validated'
-        without_code: '{count} unlinked'
-    generate: 'Generate AI summary'
-    health:
-        aligned: Aligned
-        attention: 'Needs review'
-        blocked: Blocked
-    kpi:
-        alignment: 'Business ↔ Dev alignment'
-        clarifications: '{count, plural, =0 {no clarification} one {# clarification} other {# clarifications}}'
-        decisions: 'Decisions recorded'
-        rules_touched: 'Rules evolved'
-    lede: 'Plain-language summary of touched business rules, recorded decisions, open questions and recent deliveries.'
-    open_questions: 'Open questions'
-    other_questions: 'Other open questions'
-    rules_empty: 'No business rule modified or touched over this period.'
-    rules_touched: 'Evolved business rules'
-    scorecard:
-        dev: 'Dev deliveries'
-        documents: Documents
-        documents_added: '+{count} in period'
-        title: 'Period snapshot'
-    send_webhook: 'Send to {format}'
-    view_all_questions: 'View all'
-chat:
-    action:
-        memory: 'Memory #{id} saved'
-        rule: 'Rule {code} created, to review'
-        view: View
-    capability:
-        memory: 'Saves decisions, conventions or facts to the project memory.'
-        read: 'Searches business rules, memories, documents and code files of the project.'
-        rule: 'Creates new business rules waiting for human validation.'
-    copy_response: 'Copy response'
-    empty: 'Ask a question about the project, or ask to save a rule or a decision.'
-    empty_title: 'How can I help with {name}?'
-    error: 'The assistant could not answer: {error}'
-    example1: 'Which business rules are about discounts?'
-    example2: 'What did we decide about authentication?'
-    example3: 'Add a rule: an order over €500 needs an approval.'
-    example_tag:
-        create: 'Add a rule'
-        memories: Memories
-        rules: 'Business rules'
-    feedback_down: 'Not helpful'
-    feedback_up: 'Helpful response'
-    footnote: "Answers are grounded in the project's knowledge graph. Rules added here stay to review."
-    global:
-        capability:
-            read: 'Searches across all accessible projects: business rules, memories, documents and code files.'
-        clear_confirm: 'Permanently delete all your global workspace conversations?'
-        empty: 'Ask a cross-project question, compare business rules, or save a decision.'
-        empty_title: 'How can I help across your projects?'
-        example1: 'Which projects are in my workspace and what do they contain?'
-        example2: 'What recent architecture decisions have been recorded?'
-        example3: 'Which business rules cover discounts or billing across projects?'
-        example_tag:
-            projects: Projects
-        lede: 'It answers from the knowledge graph of every project you can access, and saves a rule or memory when asked to.'
-        placeholder: 'Ask something across your projects…'
-    history:
-        clear: 'Clear history'
-        clear_confirm: 'Permanently delete all your conversations on this project?'
-        count_title: '{count} saved conversations out of {max} maximum'
-        delete_one: 'Delete conversation "{title}"'
-        delete_selected: 'Delete ({count})'
-        delete_selected_confirm: '{count, plural, one {Delete this conversation?} other {Delete these # conversations?}}'
-        empty: 'Your recent conversations will appear here.'
-        no_matches: 'No conversation matches this search.'
-        select_item: 'Select "{title}"'
-        title: History
-        toggle: 'Toggle history panel'
-    info_label: 'About the assistant'
-    info_title: 'Assistant · {name}'
-    lede: "It answers from the project's rules, memories, documents and code, and saves a rule or a memory when asked to. A rule added here stays to review."
-    message: Message
-    message_actions: 'Response actions'
-    no_answer: 'No answer.'
-    placeholder: 'Ask something about {name}'
-    regenerate: 'Regenerate response'
-    regenerating: 'Regenerating...'
-    reset: 'New conversation'
-    reset_confirm: 'Clear this conversation and start over?'
-    search_placeholder: 'Search…'
-    send: Send
-    thinking: Thinking...
-    you: You
+    violet: Violet
 common:
+    actions: Actions
     add: Add
     all: All
     cancel: Cancel
-    change: Change
-    command_line: 'From the command line'
     delete: Delete
     demo: Demo
-    edit: Edit
     failed: failed
     filter: Filter
-    open: Open
-    opens_new_tab: '(opens in a new tab)'
     reset: Reset
     save: Save
-    save_settings: 'Save the settings'
 confirm:
     accept: Confirm
     title: 'Confirm this action?'
-connector:
-    advanced_config: 'Advanced manual configuration'
-    auth: 'Authentication: {auth}'
-    configure: Configure
-    custom: 'Custom connector'
-    destination: Destination
-    docs: '{name} documentation'
-    edit: 'Edit the connector'
-    empty: 'No connector'
-    empty_text: 'Connect your tools (GitHub, Jira/Confluence, Linear, Notion) in a few clicks to feed the knowledge graph.'
-    github:
-        already: 'already connected'
-        choose_project: 'Choose a project'
-        connect: 'Connect with GitHub'
-        existing: 'Existing projects'
-        lede: 'Each chosen repository becomes a “GitHub (code and history)” connector: the server clones it, builds its code graph and imports its history into the chosen project.'
-        new_per_repository: 'One new project per repository'
-        new_per_repository_help: '“One new project per repository” creates a project named after each chosen repository, or reuses the one that already has it.'
-        none: 'No repository visible with this account.'
-        private: private
-        public: public
-        repositories: Repositories
-        scope: 'Read access to the repositories, private ones included (“repo” scope).'
-        search: 'Search a repository'
-        submit: 'Connect the chosen repositories'
-        title: 'GitHub repositories'
-    key_missing: missing
-    key_set: set
-    llm_help: 'Key and models are set in {link}, or by the environment ({env}). Check with {command}.'
-    new: 'New connector'
-    notion_dialog:
-        text: 'Paste your Notion internal integration token (notion.so/profile/integrations): it is stored encrypted with no manual HTTP headers to write.'
-        title: 'Connect Notion'
-        token: 'Notion integration token'
-        token_help: 'Then share the Notion pages you want to import with your integration (… → Connections).'
-    presets_lede: 'Guided one-click setup — no JSON or .env editing required.'
-    quick_connect: Connect
-    setup:
-        crumb: 'Interactive setup'
-        current: Active
-        heading: 'Configure {name}'
-        import_as: 'Import as'
-        lede: 'Pick the resources or an MCP tool discovered on the server and fill its parameters directly.'
-        no_args: 'This tool requires no parameters.'
-        open: 'Configure tools'
-        required: required
-        resources_text: 'This server exposes resources ready to be imported as documents automatically.'
-        resources_title: 'Available resources'
-        save_and_sync: 'Save and sync'
-        title: 'Interactive setup'
-        tools_text: 'Expand a tool below: fields are generated automatically from its MCP schema.'
-        tools_title: 'Discovered MCP tools'
-        use_resources: 'Import these resources'
-    pr:
-        draft: draft
-        error: 'Cannot read the pull requests: {error}'
-        lede: 'The bot reviews the pull request with the project graph, then posts its comment and the {check} check on GitHub, as on every push.'
-        none: 'No open pull request.'
-        open: 'Open pull requests'
-        review: 'Run the review'
-        updated: 'updated {date}'
-    prefilled: 'Prefilled for {name}.'
-    preset:
-        atlassian:
-            auth: OAuth
-            description: 'Jira tickets (JQL) or Confluence pages, imported as a document.'
-            label: 'Jira / Confluence'
-            notes:
-                - 'Save, then “Connect with OAuth” on the connector page with an account of the Atlassian site.'
-                - 'cloudId: the site (example.atlassian.net) or the id given by the getAccessibleAtlassianResources tool.'
-                - 'Confluence: getConfluencePage tool (''{"cloudId": "...", "pageId": "..."}''). Check the names with “Test the connection”.'
-                - "A site administrator may have to allow the app's domain."
-        context7:
-            auth: 'None; optional key'
-            description: 'Up-to-date documentation of a library (Symfony, Doctrine...), imported as a document.'
-            label: Context7
-            notes:
-                - 'Get libraryId with the resolve-library-id tool (format /org/project).'
-                - 'With a key (context7.com/dashboard): add “CONTEXT7_API_KEY: env:CONTEXT7_API_KEY” and the variable in .env.local.'
-        deepwiki:
-            auth: None
-            description: 'Wiki generated for a public GitHub repository, imported as a document.'
-            label: DeepWiki
-            notes:
-                - 'Replace “owner/repo” with the repository, e.g. symfony/ai.'
-                - 'Public repositories only, already indexed on deepwiki.com. The wiki can be long.'
-                - 'Other tools: read_wiki_structure (page outline), ask_wiki_question.'
-        github-api:
-            auth: 'Personal access token (read only)'
-            description: 'Code graph, docs, commits, pull requests and issues of a repository, linked to the project rules.'
-            label: 'GitHub (code and history)'
-            notes:
-                - 'Replace “owner/repo” and choose the project: its code graph receives the history.'
-                - 'Set GITHUB_TOKEN in .env.local and add it to MCP_CONNECTORS_ENV. A public repository is read without a token: empty the headers field.'
-                - '“code_graph: true” clones the repository on the server (default branch, or “branch”), builds its graph with graphify without an LLM and imports README, docs/ and agent conventions. The token must read the contents.'
-                - 'First pass: the 200 latest commits, 100 pull requests and 100 issues. The next ones only read the delta.'
-                - '“learn_reviews: true” sends the reviews of merged pull requests to the LLM; the learnings arrive in To review.'
-                - '“review: true” has the bot comment on each pull request (GitHub App installed on the repository): business rules touched, linked decisions, what the diff contradicts. “review_llm: false” drops the LLM reading of the diff, “review_check: "fail"” fails the mnemo/rules check instead of warning.'
-        github:
-            auth: 'Personal access token'
-            description: 'Issues of a repository, imported as a document.'
-            label: GitHub
-            notes:
-                - 'Set GITHUB_MCP_TOKEN in .env.local (token with read access to the repository).'
-                - 'Tool name and arguments not checked without a token: use “Test the connection”, then adjust.'
-        gitlab-api:
-            auth: 'Access token (read_api)'
-            description: 'Code graph, docs, commits, merge requests and issues of a GitLab project, linked to the rules.'
-            label: 'GitLab (code and history)'
-            notes:
-                - 'Replace “group/project” with the project path. Self-hosted instance: change the URL to https://gitlab.example.com/api/v4.'
-                - 'Set GITLAB_TOKEN in .env.local and add it to MCP_CONNECTORS_ENV.'
-                - '“code_graph: true” clones the repository on the server and builds its graph with graphify; the token then needs read_repository.'
-                - 'First pass: the 200 latest commits, 100 merge requests and 100 issues. The next ones only read the delta.'
-        linear:
-            auth: 'Linear API key'
-            description: 'Linear tickets and projects.'
-            label: Linear
-            notes:
-                - 'Set LINEAR_API_KEY in .env.local (Settings → Security & access).'
-                - 'Or without a key: empty the headers, save, then “Connect with OAuth” on the connector page.'
-                - 'Test the connection, then choose the tool to call.'
-        mem0:
-            auth: 'mem0 API key'
-            description: 'Existing mem0 memories, imported as memories without duplicates.'
-            label: mem0
-            notes:
-                - 'Set MEM0_API_KEY in .env.local.'
-                - 'One page per import: raise “page” for the next ones. Filter with ''{"filters": {"AND": [{"app_id": "my-app"}]}}''.'
-                - 'All memories get the same type; the original mem0 type is not kept.'
-        notion:
-            auth: OAuth
-            description: 'Notion page or database, imported as a document.'
-            label: Notion
-            notes:
-                - 'Save, then “Connect with OAuth” on the connector page and choose the shared pages.'
-                - 'Replace the URL with the one of the page or database to import.'
-                - 'Other tool: notion-search (''{"query": "..."}''). Check the names with “Test the connection”.'
-    preset_notes: 'Notes on {name}'
-    presets: 'Start with a provider'
-    server: Server
-    show:
-        access: Access
-        app_missing: 'GitHub App not configured ({variables} variables)'
-        arguments: Arguments
-        authorize: 'Connect with OAuth'
-        bot_off: 'off'
-        bot_on: 'bot on'
-        command: Command
-        connection_failed: 'Connection failed: {error}'
-        delete: 'Delete the connector'
-        delete_confirm: 'Delete the connector {name}?'
-        delete_help: 'The documents and memories already imported are kept.'
-        disconnect: Disconnect
-        disconnect_confirm: 'Disconnect the GitHub account from this connector?'
-        disconnect_github: 'Disconnect GitHub'
-        github: 'GitHub account connected'
-        github_note: '(the headers entered are ignored)'
-        headers: Headers
-        install_app: 'install the app on the repository'
-        last_failed: 'Last import failed: {error}'
-        last_import: 'Last import'
-        list: List
-        no_resource: 'No resource.'
-        no_tool: 'No tool.'
-        none: none
-        oauth: 'authorized by OAuth'
-        oauth_note: '(replaces the Authorization header entered)'
-        resources: Resources
-        review: 'PR review'
-        review_disable: 'Turn off PR review'
-        review_enable: 'Turn on PR review'
-        review_model: 'Review model'
-        review_model_help: "OpenRouter id, e.g. anthropic/claude-sonnet-4.5. Empty: the project's one ({model})."
-        revoke: 'Remove the OAuth authorization'
-        revoke_confirm: 'Remove the OAuth authorization from this connector?'
-        root: (root)
-        root_folder: root
-        server: 'Server {name}'
-        skipped: 'Skipped in the last import'
-        sync: Sync
-        test: 'Test the connection'
-        tool: tool
-        tools: Tools
-        url: URL
-        variables: Variables
-    status:
-        done: '{created} created · {updated} updated · {unchanged} unchanged'
-        failed: 'failed on {date}'
-        never: 'never synced'
-    stdio_disabled: 'STDIO connectors are disabled (MCP_CONNECTORS_ALLOW_STDIO=0): they run a command in the container.'
-    unchecked: 'to check'
-    unchecked_title: 'Tool name not checked without access'
-    unchecked_tool: 'Tool name not checked: test the connection after saving.'
 dashboard:
-    active: '{count} active'
-    activity_chart: 'Requests and recalled memories'
-    attention: 'Needs attention'
-    attention_empty: 'Nothing to handle: no pending proposal, no failing connector.'
-    average: '{value} on average'
-    business:
-        doc_rules: '{count, plural, =0 {no rule} one {# rule} other {# rules}}'
-        linked_code: 'Rules linked to code'
-        no_documents: 'No business document attached yet.'
-        no_rules: 'No business rule recorded in this scope.'
-        no_shadow: 'No open blind spots: analyzed rules are clear.'
-        rules: 'Business rules'
-        rules_sub: '{validated} validated · {to_review} to review'
-        see_alignment: 'Open alignment matrix'
-        see_documents: 'See documents'
-        see_questions: 'Answer open questions'
-        see_rules: 'See business rules'
-        shadow_blockers: '{count, plural, =0 {no blocker} one {# blocker} other {# blockers}}'
-        shadow_open: 'Open blind spots'
-        validated_rules: 'Business-validated rules'
-    customize: Customize
-    customize_reset: 'Reset to role defaults'
-    customize_text: 'Choose which widgets appear on your dashboard. Preferences are saved per user.'
-    customize_title: 'Customize dashboard'
-    role:
-        label: 'Role view'
-    widget:
-        activity_chart: 'MCP requests and recalls'
-        activity_chart_desc: 'Agent calls and recalled memories over time.'
-        ai_quality: 'AI quality'
-        ai_quality_desc: 'Proposal acceptance rate and assistant satisfaction.'
-        attention: 'Needs attention'
-        attention_desc: 'Pending proposals, failing connectors and refuted memories.'
-        business_overview: 'Business ↔ Dev alignment'
-        business_overview_desc: 'Share of validated rules linked to implementing code.'
-        group_shared: Shared
-        mcp_tools: 'MCP tools'
-        mcp_tools_desc: 'Breakdown of tools called by connected agents.'
-        memories_chart: 'Memories created'
-        memories_chart_desc: 'Pace at which the knowledge graph grows.'
-        memory_types: 'Memory types'
-        memory_types_desc: 'Active decisions, conventions, learnings and facts.'
-        recent_calls: 'Latest MCP requests'
-        recent_calls_desc: 'Detailed log of agent tool calls.'
-        recent_documents: 'Recent business documents'
-        recent_documents_desc: 'Latest imported specs and their linked rules.'
-        search_breakdown: 'Search (types & modes)'
-        search_breakdown_desc: 'Keyword vs hybrid ratio and requested node types.'
-        shadow_questions: 'Open questions (blind spots)'
-        shadow_questions_desc: 'Ambiguities detected on rules awaiting business clarification.'
-        timeline: 'Recent activity'
-        timeline_desc: 'Latest commits, documents, rules and memories added to the graph.'
-    chart_daily: '{title} per day'
-    chart_hourly: '{title} per hour'
-    client: Client
-    connector_failed: 'Last sync failed'
-    created: 'Memories created'
-    day: Day
-    duration: Duration
-    failed: '{count} failed'
-    hour: Hour
-    hybrid: 'Hybrid (semantic)'
-    in_total: '{count, number} in total'
+    added: 'Memories added'
+    added_count: '{count} added over the period'
+    calls: 'Agent calls'
+    chart_daily: 'Activity per day'
+    chart_hourly: 'Activity per hour'
+    chart_label: '{recalled, number} memories recalled and {added, number} added over the period'
+    failed: '{count, plural, one {# failure} other {# failures}}'
     key_figures: 'Key figures'
-    keyword: Keywords
-    lookups: '{count, plural, one {# lookup} other {# lookups}}'
-    more_proposals: '{count, plural, one {# more proposal} other {# more proposals}}'
-    ok: OK
-    open: Open
-    out_of: '{value} out of {total}'
-    pending: '{count, plural, one {proposal pending} other {proposals pending}}'
-    period:
-        24h: 'over 24 hours'
-        30d: 'over 30 days'
-        7d: 'over 7 days'
-        90d: 'over 90 days'
-        all: 'since the start'
-    quality:
-        assistant: 'Assistant satisfaction'
-        assistant_detail: '{up} helpful · {down} unhelpful'
-        proposals: 'Proposal acceptance'
-        proposals_detail: '{applied} applied ({edited} edited) · {rejected} rejected'
-        title: 'AI quality'
-    query: 'Search or file'
-    recalled: 'Recalled memories'
-    recalled_title: 'Memories returned to the agents by search, file_context and get_document'
-    recent: 'Latest MCP requests'
-    recent_empty: 'No request recorded. Connect an agent to {endpoint}: each tool call shows here.'
-    refresh: Refresh
-    refuted: '{count, plural, one {# refuted memory} other {# refuted memories}}'
-    refuted_text: 'Verification against the graph contradicts them: fix or retract.'
-    requests: 'MCP requests'
-    review: Review
-    search_empty: 'No search over the period.'
-    search_mode: 'Search mode'
-    search_mode_note: 'keywords only, or keywords and meaning'
-    search_types: 'Search types'
-    search_types_note: 'what the agents ask search for'
-    see_feed: 'See the feed'
+    latest: 'Latest memories'
+    no_failure: 'No failure'
+    pending_note: 'Conflicts to settle'
+    previous: '{value, number} over the previous period'
+    recalled: 'Memories recalled'
+    recalled_note: 'Read again by the agents'
+    recent: 'Latest calls'
+    see_activity: 'See the activity'
     see_memories: 'See the memories'
-    status: Status
-    stored: 'Stored memories'
-    timeline: 'Recent activity'
-    timeline_empty: 'Nothing has entered the graph yet.'
-    tool: Tool
-    tools: 'MCP tools called'
-    tools_empty: 'No MCP call over the period.'
-    types: 'Memory types'
-    types_empty: 'No active memory.'
-    unit_memories: memories
-    unit_requests: requests
-    values: 'See the values'
-    vs_previous: 'vs previous period'
-document:
-    add_files: 'Add files'
-    all_folders: 'All folders'
-    at_root: '{count} at the root'
-    code_count: '{count} code'
-    col:
-        added: Added
-        name: Document
-    count_project: '{count} attached to {name}'
-    create_folder: 'Create the folder'
-    defined_rules: 'Business rules defined'
-    docs_count: '{count} docs'
-    download: Download
-    empty_folder: 'Empty folder. Drop files or create a subfolder.'
-    extract_rules: 'Extract business rules'
-    extracted_preview: 'Text extracted from the Word file.'
-    filter_tree: 'Filter'
-    folder_at_root: 'The folder is created at the root.'
-    folder_in: 'The folder is created in "{name}".'
-    folders: Folders
-    hint_folder: '.md, .pdf, .docx · 32 MB max · added to “{name}”'
-    hint_project: '.md, .pdf, .docx · 32 MB max · attached to {name}'
-    hint_root: '.md, .pdf, .docx · 32 MB max · added to the root'
-    load_demo: 'Load the demo'
-    new_folder: 'New folder'
-    no_preview: 'No preview yet for Word files. The text will be extracted with the ingestion of documents.'
-    no_project: 'no project'
-    no_rule: 'No rule attached to this document.'
-    on_this_page: 'On this page'
-    open_pdf: 'Open the PDF'
-    project_empty: 'No document attached to this project'
-    project_empty_text: 'Drop files above, or attach an existing document from its page.'
-    properties: Properties
-    props:
-        attach: 'Attach to {name}'
-        attach_first: 'Attach the document to a project first to link its code.'
-        detach: 'Detach from {name}'
-        file: File
-        folder: Folder
-        human: human
-        kb: '{size, number} KB'
-        link_file: 'Link a code file'
-        link_file_label: 'Search a code file to link'
-        linked_code: 'Linked code'
-        no_file: 'No file matches.'
-        none: none
-        origin: Origin
-        rules: 'Rules defined'
-        unlink: 'Unlink {path}'
-    rules_count: '{count, plural, one {# rule} other {# rules}}'
-    tree_no_match: 'No folder or document matches.'
-    upload:
-        label: 'Add documents'
+    stored: 'Active memories'
+    types: 'By type'
 enum:
-    agent_asset_kind:
-        agent: Subagent
-        command: Command
-        skill: Skill
-    agent_runner_kind:
-        claude_cli: 'Claude Code CLI'
-        codex_cli: 'Codex CLI'
-        external_hub: 'Interactive Hub — external clients'
-        external_mcp: 'MCP / IDE agent'
-        gemini_cli: 'Gemini CLI'
-        internal_llm: 'Internal LLM agent'
-    agent_session_event_kind:
-        completed: Completed
-        decision: Decision
-        error: Error
-        file_changed: 'File changed'
-        handoff: Handoff
-        log: Log
-        started: Started
-        step: Step
-        tool_call: 'Tool call'
-    agent_session_status:
-        cancelled: Cancelled
-        failed: Failed
-        queued: Queued
-        running: Running
-        succeeded: Succeeded
-        waiting_human: 'Waiting human'
-    swarm_message_kind:
-        brief: Brief
-        handoff: Handoff
-        human: Human
-        plan: Plan
-        progress: Progress
-        review: Review
-        system: System
-    swarm_node_status:
-        busy: Busy
-        idle: Idle
-        offline: Offline
-        stale: Stale
-    swarm_order_kind:
-        custom: Instruction
-        edit: Edit
-        research: Research
-        review: 'Review / Tests'
-    swarm_order_status:
-        cancelled: Cancelled
-        claimed: Claimed
-        completed: Completed
-        failed: Failed
-        pending: Pending
-        running: Running
-    swarm_status:
-        awaiting_approval: 'Awaiting plan approval'
-        cancelled: Cancelled
-        completed: Completed
-        failed: Failed
-        paused: Paused
-        planning: Planning
-        reviewing: 'Final review'
-        running: 'Workers running'
-    swarm_strategy:
-        parallel: 'Parallel (worktrees)'
-        pipeline: 'Pipeline (staged)'
-    dashboard_role:
-        all: Full
-        business: Business
-        dev: Dev
-    capability:
-        api: 'HTTP API'
-        auth: Authentication
-        cli: 'Command line'
-        data: Data
-        database: Database
-        deployment: Deployment
-        desktop: Desktop
-        infra: Infrastructure
-        messaging: 'Async messages'
-        mobile: Mobile
-        realtime: 'Real time'
-        ui: 'User interface'
-    connector_mode:
-        github: 'GitHub → code, commits, PRs, issues'
-        gitlab: 'GitLab → code, commits, MRs, issues'
-        notion: 'Notion → one document per page'
-        resources: 'Resources → documents'
-        tool_document: 'Tool → one document'
-        tool_memories: 'Tool → memories'
-    connector_schedule:
-        daily: 'Every day'
-        hourly: 'Every hour'
-        manual: Manual
-    connector_transport:
-        http: 'HTTP (remote server)'
-        stdio: 'STDIO (local command)'
     memory_type:
         convention: Convention
         decision: Decision
@@ -740,572 +101,83 @@ enum:
         contradiction: Contradiction
         duplicate: Duplicate
         learning: Learning
-        refuted: 'Refuted memory'
-        rule_draft: 'Business rule'
-        skill_update: 'Agent skill'
-    shadow_category:
-        ambiguous_term: 'Ambiguous term'
-        missing_acceptance_criterion: 'Missing acceptance criterion'
-        missing_actor: 'Missing actor'
-        missing_dependency: 'Missing dependency'
-        missing_edge_case: 'Missing edge case'
-        missing_failure_mode: 'Missing failure case'
-        unstated_assumption: 'Unstated assumption'
     user_status:
         active: Active
         disabled: Disabled
         pending: Pending
-    webhook_format:
-        discord: Discord
-        generic: 'JSON Webhook'
-        slack: Slack
-        teams: 'Microsoft Teams'
-file:
-    confidence:
-        extracted: extracted
-        inferred: inferred
-    count:
-        dependencies: '{count, plural, one {# dependency} other {# dependencies}}'
-        documents: '{count, plural, one {# document} other {# documents}}'
-        incoming: '{count, plural, one {# incoming use} other {# incoming uses}}'
-        memories: '{count, plural, one {# memory} other {# memories}}'
-        rules: '{count, plural, one {# business rule} other {# business rules}}'
-    depends_on: 'Depends on'
-    depth: Depth
-    documentation: Documentation
-    edges:
-        confidence: Confidence
-        file: (file)
-        here: Here
-        line: Line
-        relation: Relation
-    first_shown: 'first {count} shown'
-    graph_empty: 'No relation with another file.'
-    graph_label: 'Graph of the files linked to {path}. Click a file to open its page.'
-    hops: '{count, plural, one {# hop} other {# hops}}'
-    last_commits: 'last {count} commits'
-    neighbourhood: Neighbourhood
-    no_dependency: 'No dependency on another file.'
-    no_document: 'No linked document. Link a document from its properties.'
-    no_rule: 'No business rule linked to this file.'
-    no_symbol: 'No symbol extracted.'
-    results: '{count, plural, one {# result} other {# results}} for {query}'
-    search: 'Search a file or a symbol'
-    search_label: 'Search a file or a symbol'
-    source: 'Source file'
-    symbols: Symbols
-    symbols_short: '{count} symb.'
-    target: 'Target file'
-    unused: 'No other file uses it.'
-    used_by: 'Used by'
-factory:
-    actions:
-        active_tab: Active
-        archive: Archive
-        archived_banner: 'Viewing archived swarms and sessions.'
-        archived_tab: Archived
-        col_label: Actions
-        delete: Delete
-        delete_session_confirm: 'Permanently delete session “{title}” and its timeline?'
-        delete_swarm_confirm: 'Permanently delete swarm “{title}”, its orders and linked sessions?'
-        restore: Restore
-    back_to_list: 'Back to sessions'
-    col:
-        context: Context
-        files: Files
-        project: Project
-        runner: Runner
-        session: Session
-        started: Started
-        status: Status
-    dev_badge: 'Dev mode'
-    empty:
-        filtered_text: 'No session matches this status. Reset the filter to view the full history.'
-        filtered_title: 'No session for this status'
-        text: 'Start a manual session above or connect your IDE/CLI via MCP tools or a Claude Code hook below.'
-        title: 'No session recorded yet'
-    filter:
-        all: All
-    filter_status: 'Filter by status'
-    flash:
-        archived: 'Session archived.'
-        deleted: 'Session deleted.'
-        event_added: 'Event appended to session timeline.'
-        finished: 'Session closed.'
-        message_required: 'Provide a message to record the event.'
-        project_required: 'Select a project before starting.'
-        started: 'Session started and tracked.'
-        title_required: 'Provide a title for the session.'
-        unarchived: 'Session restored.'
-    form:
-        advanced: 'Advanced options'
-        branch: Branch
-        client: 'Client / IDE'
-        event_kind: Type
-        event_message: Message
-        event_message_placeholder: 'Decision made, milestone reached, error encountered…'
-        event_submit: 'Append to timeline'
-        files: 'Touched files (optional, comma-separated)'
-        final_status: 'Final status'
-        finish_submit: 'Close session'
-        goal: 'Goal / Prompt'
-        goal_placeholder: 'Task context, acceptance criteria or targeted business rule…'
-        role: Role
-        rule_code: 'Business rule'
-        runner: Runner
-        session_help: 'Record a tracked work session to log decisions, touched files and outcomes against the project.'
-        start_submit: 'Start tracking'
-        summary_placeholder: 'Summary of delivered work, PR link, tests passed…'
-        title: Title
-        title_placeholder: 'e.g. Implement RG-014 — tiered discount calculation'
-    hooks:
-        claude_hint: 'Paste into .claude/settings.json to automatically report session start and end to {url}:'
-        copy: Copy
-        mcp_hint: 'If your IDE/CLI is already connected to Mnemo’s MCP server, these tools work out of the box:'
-        option_hook_badge: 'Claude Code'
-        option_hook_title: 'Automatic local hook'
-        option_mcp_badge: Recommended
-        option_mcp_title: 'Native MCP tools'
-        subtitle: 'Connect Claude Code, Cursor or Codex in 10 seconds'
-        title: 'Connect your local agents (MCP & Hooks)'
-        tool_end: 'Closes the session with final status and summary.'
-        tool_list: 'Lists recent sessions for the project.'
-        tool_log: 'Appends a decision, milestone or touched file list.'
-        tool_start: 'Starts a tracked session linked to the project and branch.'
-        tool_swarm: 'Reads and posts messages on a swarm’s shared board.'
-    hub:
-        badge: 'Interactive Hub'
-        chat:
-            agent_not_found: 'No matching agent found. Type /agent to pick from the list.'
-            closed_banner: 'Session closed — conversation stays available in read-only mode.'
-            cmd_agent: 'Target a single agent (autocomplete)'
-            cmd_all: 'Broadcast instruction to all connected agents'
-            cmd_end: 'Finish and close this swarm session'
-            cmd_note: 'Post a board note without creating a task order'
-            cmd_pause: 'Pause this swarm'
-            collapse: Collapse
-            composer_hint: 'Enter to send · Shift+Enter newline · /all · /agent · /end'
-            composer_placeholder: 'Message agents… Type /all, /agent or /end'
-            connected_label: '{count, plural, =0 {online} one {online} other {online}}'
-            copy_output: Copy
-            end_button: End session
-            expand: Expand
-            note_target: 'Board note'
-            options: Options
-            output_badge: 'Response · CodeMirror'
-            pending_hint: 'Queued for an agent…'
-            rail_toggle: 'Agents & details'
-            running_hint: 'Agent working on this instruction…'
-            send_error: 'Unable to send command.'
-            waiting_agent: 'Waiting for an agent…'
-        connect:
-            copy_prompt: 'Copy prompt'
-            enable_token: 'Enable external link'
-            mcp_help: 'Paste into any client already connected to Mnemo’s MCP server (Claude Code, Cursor, Antigravity):'
-            revoke_token: 'Revoke link'
-            rotate_token: 'Rotate token'
-            subtitle: 'Claude Code, Cursor, Codex, Antigravity or any curl-capable agent'
-            tab_mcp: 'MCP Prompt'
-            tab_url: 'Universal URL Prompt'
-            title: 'Connect an external client'
-            token_disabled_help: 'The signed external link is not enabled yet for this swarm. Enable it to get a shareable URL prompt and one-shot per-task URLs.'
-            url_help: 'Paste into any external agent able to fetch a URL and run curl (zero MCP setup):'
-        console:
-            files_hint: 'Suggested files (optional, comma-separated)'
-            instructions: Instructions
-            instructions_placeholder: 'Describe the task, business constraints and expected deliverable…'
-            kind: Type
-            order_title: 'Order title'
-            order_title_placeholder: 'e.g. Audit discount calculation in PricingService'
-            submit: 'Send order'
-            target: Target
-            target_all: 'All connected nodes'
-            target_any: 'First free node'
-            title: 'Dispatch an order to clients'
-        flash:
-            launched: 'Interactive Hub opened: connect external clients and dispatch orders.'
-            node_not_found: 'Target node not found in this swarm.'
-            order_cancelled: 'Order cancelled.'
-            order_created: 'Order added to the Hub queue.'
-            order_required: 'Provide a title and instructions to dispatch an order.'
-            orders_broadcast: 'Order broadcast to all connected nodes.'
-            swarm_closed: 'Cannot dispatch an order to a closed swarm.'
-            swarm_completed: 'Swarm session completed.'
-            token_enabled: 'External link enabled for this swarm.'
-            token_revoked: 'External link revoked.'
-            token_rotated: 'Hub token rotated. Previous links are now invalid.'
-        kpi:
-            nodes_online: 'Nodes online'
-            orders_completed: Completed
-            orders_pending: Pending
-            orders_running: Running
-        live_badge: Live
-        nodes:
-            empty: 'No external client connected yet.'
-            online_count: '{count, plural, =0 {No node online} one {# node online} other {# nodes online}}'
-            target_cta: Target
-            title: 'Connected nodes'
-        orders:
-            assigned_to: 'Claimed by'
-            copied: Copied
-            copy_url: 'Copy task URL'
-            empty: 'No order dispatched yet. Use the console above to drive your connected clients.'
-            files_touched: 'Files touched'
-            targeted_at: 'Target:'
-            title: 'Order queue'
-            view_output: 'View full output'
-        skip_initial_plan: 'Start as a live Hub without initial LLM planning'
-        skip_initial_plan_help: 'Opens the swarm immediately so you can connect external clients and dispatch live orders.'
-    kpi:
-        active: Active
-        failed: Failed
-        last_24h: 'Last 24h'
-        succeeded: Succeeded
-        total: Total
-    lede: 'Orchestrate multi-agent swarms grounded in your business rules and track your IDE/CLI agent sessions in real time.'
-    new_session: 'New session'
-    no_project:
-        cta: 'Create a project'
-        text: 'Create a project in Mnemo first so multi-agent swarms and tracked sessions can be attached to it.'
-        title: 'No project available'
-    onboarding:
-        subtitle: 'Choose how you want to work: automated orchestration by Mnemo or live tracking of your local agents.'
-        title: 'How to use the Software Factory'
-    runner_short:
-        claude_cli: 'Claude CLI'
-        codex_cli: 'Codex CLI'
-        external_hub: 'Interactive Hub'
-        external_mcp: 'MCP / IDE'
-        gemini_cli: 'Gemini CLI'
-        internal_llm: 'Internal LLM'
-    runners:
-        label: 'Available runners'
-        optional_missing: '{count, plural, one {# optional local CLI not installed} other {# optional local CLIs not installed}}'
-    sessions:
-        section_title: 'Agent sessions'
-    show:
-        close_session: 'Close session'
-        duration: Duration
-        files_touched: 'Files touched'
-        finished_at: Finished
-        goal: Goal
-        log_event: 'Log an event'
-        metadata: Metadata
-        no_events: 'No event recorded for this session.'
-        no_files: 'No file recorded yet.'
-        parent: 'Parent session'
-        payload: 'JSON payload'
-        started_by: 'Started by'
-        sub_sessions: 'Sub-sessions (workers)'
-        summary: Summary
-        timeline: Timeline
-    start:
-        ide_badge: 'Automatic · MCP'
-        ide_cta: 'View setup'
-        ide_text: 'Connect Claude Code, Cursor or Codex to automatically record every session, decision and modified file.'
-        ide_title: 'Connect your IDE or CLI'
-        session_badge: 'Manual log'
-        session_cta: 'New session'
-        session_text: 'Open a tracked session linked to a branch and business rule to document milestones manually.'
-        session_title: 'Log a session'
-        swarm_badge: Recommended
-        swarm_cta: 'Launch a swarm'
-        swarm_text: 'Provide a goal: Mnemo injects your business rules, generates a reviewable plan, dispatches workers and runs a final review.'
-        swarm_title: 'Launch a multi-agent swarm'
-    stats_label: 'Software Factory metrics'
-    stepper:
-        plan: '1. Plan'
-        review: '3. Review'
-        workers: '2. Workers'
-    swarm:
-        approve_and_run: 'Approve plan & run workers'
-        available: ready
-        base_branch: 'Base branch'
-        board_reply_label: 'Post to the swarm board'
-        board_reply_placeholder: 'Clarify a constraint, guide a worker or answer a question…'
-        board_reply_submit: 'Post to board'
-        board_title: 'Shared swarm board'
-        coordinator_session: 'Coordinator session'
-        empty: 'Launch a swarm on a project to orchestrate Plan → Isolated workers → Business alignment review.'
-        empty_title: 'No swarm run yet'
-        flash:
-            approved: 'Plan approved: workers have been dispatched.'
-            archived: 'Swarm archived.'
-            deleted: 'Swarm deleted.'
-            launched: 'Swarm created and planning triggered.'
-            message_posted: 'Message posted on the swarm board.'
-            title_goal_required: 'Provide a title and goal for the swarm.'
-            unarchived: 'Swarm restored.'
-            updated: 'Swarm status updated.'
-        label: Swarm
-        launch_button: 'Launch a swarm'
-        launch_help: 'Mnemo automatically injects validated business rules and decisions into the plan, splits tasks for workers, then runs a final review.'
-        launch_submit: 'Create swarm'
-        pause: Pause
-        plan_pending: 'Planning queued (or click “Run step now” if no Messenger worker is running).'
-        plan_title: 'Architect plan breakdown'
-        require_approval: 'Require human plan approval before launching workers'
-        resume: Resume
-        review_plan_cta: 'Review plan'
-        review_title: 'Final review & business alignment'
-        run_plan_sync: 'Run planning immediately (without waiting for messenger:consume)'
-        run_step_now: 'Run step now (sync)'
-        runner_unavailable_text: 'Runner “{runner}” is not detected on this host. Workers will report unavailable until the CLI binary or API key is configured.'
-        runner_unavailable_title: 'Runner not detected on this host'
-        section_title: 'Multi-agent swarms'
-        strategy: Strategy
-        tasks_unit: 'task(s)'
-        unavailable: 'not installed'
-        worker_runner: 'Worker runner'
-        workers_pending: 'No worker launched until the plan is approved.'
-        workers_title: 'Swarm workers'
-        worktree_no_git: 'No local git repository configured (analysis mode)'
-        worktree_ready: 'Per-branch isolation active'
-    title: 'Software Factory'
-    workflow:
-        label: 'Software Factory stages'
-        step1_text: 'Describe a task or target a rule (RG-…). Mnemo automatically injects project decisions and context.'
-        step1_title: 'Goal & business context'
-        step2_text: 'The architect breaks down tasks. Approve the plan, then let workers execute in parallel or pipeline.'
-        step2_title: 'Plan & isolated execution'
-        step3_text: 'Inspect every decision, touched file and the final business-alignment review in one place.'
-        step3_title: 'Review & traceability'
 flash:
-    dashboard:
-        saved: 'Dashboard preferences saved.'
     admin:
-        group_created: 'Group “{name}” created.'
-        group_deleted: 'Group “{name}” deleted. Its group memories are now visible to super admins only.'
+        group_created: 'Group "{name}" created.'
+        group_deleted: 'Group "{name}" deleted. Its group memories are now visible to super admins only.'
         group_name: 'Give the group a unique name of 100 characters at most.'
-        group_projects: 'Projects of the group “{name}” updated.'
+        group_projects: 'Projects of the group "{name}" updated.'
         self_demotion: 'A super admin does not remove their own rights: another super admin must do it.'
         user_updated: 'Account of {name} updated.'
-    agent_asset:
-        deleted: '“{name}” deleted: its file is removed from the connected agents at their next session.'
-        drafted: 'Proposal drafted: review it before it is served to the agents.'
-        drafted_none: 'AI proposed nothing for this request: make it more precise and try again.'
-        proposed: '{count, plural, one {# skill update queued for review.} other {# skill updates queued for review.}}'
-        proposed_none: 'No skill update to propose right now.'
-        saved: '{kind} “{name}” saved: the connected agents get it at their next session.'
     api_key:
-        projects_updated: 'Projects of key “{name}” updated.'
-        revoked: 'Key “{name}” revoked.'
-        revoked_readonly: 'Key “{name}” is revoked and can no longer be edited.'
-    briefing:
-        generated: 'Business summary generated by AI.'
-        no_webhook: 'Configure a webhook in project settings first.'
-        sent: 'Business briefing sent to the configured channel.'
-    connector:
-        deleted: 'Connector deleted. The imported documents and memories are kept.'
-        github_connected: 'GitHub account connected: this connector reads the repository with its token.'
-        github_disconnected: 'GitHub account disconnected. The token stays valid on GitHub until it is revoked there.'
-        guided_created: 'Connector “{name}” created. You can now test the connection or run a sync.'
-        notion_token_required: 'Paste a Notion integration token to create the connector.'
-        setup_choose_tool: 'Choose an MCP tool to call.'
-        setup_saved: 'Configuration of “{name}” saved.'
-        imported: 'Import done: {created} created, {updated} updated, {unchanged} unchanged, {skipped} skipped.'
-        model_too_long: 'identifier too long.'
-        oauth_authorized: 'Connector authorized: it calls the MCP server with the OAuth token.'
-        oauth_denied: 'Authorization denied: {error}'
-        oauth_expired: 'The OAuth authorization expired, start again.'
-        oauth_impossible: 'OAuth authorization impossible: {error}'
-        oauth_refused: 'The authorization server refused the connection: {error}'
-        oauth_removed: 'OAuth authorization removed from this connector. The token stays valid at the provider until it is revoked there.'
-        review_disabled: 'Review disabled for this repository.'
-        review_enabled: 'Review enabled: the bot will comment on the pull requests of this repository.'
-        review_model: 'Pull request reviews now use {model}.'
-        review_model_default: "Reviews use the project's model: {model}."
-        review_model_refused: 'OpenRouter refused the model "{model}": {error}'
-        review_started: "Review of pull request #{number} started: the bot's comment shows on GitHub in a few moments."
-        sync_started: 'Sync started: the repository is cloned and analysed in the background, the result shows in the history.'
-    document:
-        added: '{count, plural, one {# document added.} other {# documents added.}}'
-        extract_empty: 'No readable text could be extracted from this document (scanned PDF or empty file).'
-        extract_no_project: 'Attach this document to a project before extracting business rules.'
-        rules_extracted: '{count, plural, one {# business rule extracted and queued for review.} other {# business rules extracted and queued for review.}}'
-        rules_extracted_none: 'No new business rule detected in this document.'
-    garden:
-        compared: '{compared, plural, one {# memory compared} other {# memories compared}}: {proposed, plural, =0 {no proposal} one {# proposal} other {# proposals}} added for review.'
-    github:
-        choose: 'Choose a project and at least one repository.'
-        connected: '{count, plural, one {# repository connected} other {# repositories connected}} to {name}: cloned and analysed in the background.'
-        connected_each: '{count, plural, one {# repository connected} other {# repositories connected}}, each to its own project: cloned and analysed in the background.'
-        expired: 'The GitHub connection expired, start again.'
-        refused: 'GitHub refused the connection.'
-        skipped: 'No project possible for {repositories}: an archived or out-of-reach project already has this repository, or its name is taken.'
-        token_refused: 'GitHub refused the token: connect the account again.'
+        projects_updated: 'Projects of key "{name}" updated.'
+        revoked: 'Key "{name}" revoked.'
+        revoked_readonly: 'Key "{name}" is revoked and can no longer be edited.'
     llm:
-        error: 'The language model failed: {error}'
         saved: 'Model settings saved.'
         saved_reindex: 'Settings saved. The content is indexed again in the background with the embedding model.'
     memory:
+        archived: 'Memory archived. The agents no longer see it.'
         deleted: 'Memory deleted.'
-        verified: 'Verification done: {verdict, select, verified {verified} refuted {refuted} conflict {conflicting sources} other {cannot be verified}}.'
-        verify_needs_project: 'Attach the memory to a project to verify it against its graph.'
+        restored: 'Memory restored.'
         visibility_changed: 'Visibility changed.'
         visibility_denied: 'Only the author of the memory or a super admin changes its visibility.'
     project:
-        archived: 'Project “{name}” archived.'
-        created: 'Project “{name}” created.'
-        deleted: 'Project “{name}” deleted, with its code, rules and connectors.'
-        restored: 'Project “{name}” restored.'
+        archived: 'Project "{name}" archived.'
+        created: 'Project "{name}" created.'
+        deleted: 'Project "{name}" deleted. Its memories are kept, without a project.'
+        restored: 'Project "{name}" restored.'
         slug_mismatch: 'The identifier typed again does not match: the project is kept.'
         updated: 'Project settings updated.'
         updated_reindex: 'Settings updated. The project content is indexed again in the background with its embedding model.'
-        webhook_failed: 'Webhook delivery failed: {error}'
-        webhook_sent: 'Test message delivered to the webhook.'
     proposal:
         applied: 'Proposal applied.'
-        applied_memory: 'Proposal applied: “{memory}”.'
-        applied_rule: 'Rule {code} validated and created: “{title}”.'
-        applied_skill: 'Skill “{name}” applied: connected agents will receive it at their next session.'
-        auto_applied: '{count, plural, one {# proposal (signal {threshold}–{max}) auto-validated.} other {# proposals (signal {threshold}–{max}) auto-validated.}}'
-        auto_apply_none: 'No pending proposals with a signal between {threshold} and {max}.'
-        auto_apply_skipped: '{count, plural, one {# proposal could not be applied (target memory archived).} other {# proposals could not be applied (target memory archived).}}'
+        applied_memory: 'Proposal applied: "{memory}".'
+        auto_applied: '{count, plural, one {# proposal applied.} other {# proposals applied.}}'
+        auto_apply_skipped: '{count, plural, one {# proposal applied} other {# proposals applied}}, {skipped, plural, one {# skipped because its memory changed.} other {# skipped because their memory changed.}}'
+        duplicates: '{compared, plural, =0 {No close pair to compare.} one {# pair compared} other {# pairs compared}}{compared, plural, =0 {} other {, {proposed, plural, =0 {no conflict.} one {# conflict to settle.} other {# conflicts to settle.}}}}'
         rejected: 'Proposal rejected.'
-    rule:
-        created: 'Rule {code} created.'
-        shadow_answered: 'Business answer saved and archived on the rule.'
-        shadow_answered_decision: 'Answer saved: decision #{id} recorded for AI agents.'
-        shadow_areas: '{count, plural, =0 {No blind spot found.} one {# blind spot found.} other {# blind spots found.}}'
-        unvalidated: 'Rule back to review.'
-        validated: 'Rule validated: it joins the project memory given to the agents.'
 form:
-    agent_asset:
-        content: 'Instructions (Markdown)'
-        content_help: 'The body of the file. Start with a “---” block to give your own front matter (allowed-tools, model...): it is then kept as is.'
-        description: Description
-        description_help: 'What it does and when to use it: Claude Code picks a skill or a subagent from this sentence.'
-        kind: Type
-        name: Name
-        name_help: 'File name and, for a command, what you type after “/”. E.g. pr-review.'
-    agent_asset_draft:
-        request: Request
-        request_help: 'E.g. “A skill to review a PR touching billing, checking the business rules involved.”'
-    connector:
-        arguments: 'Tool arguments (JSON)'
-        credentials: 'HTTP headers or environment variables'
-        credentials_help: 'One line per value, “Name: value”. A value pasted in clear, such as “Bearer ntn_...”, is stored encrypted and never shown again: leaving “••••••” keeps it. “env:NAME” reads a secret from the environment instead, if the variable is listed in MCP_CONNECTORS_ENV.'
-        endpoint: 'URL or command'
-        endpoint_help: 'HTTP: https://mcp.example.com/mcp. STDIO: command run in the container, e.g. php my-server.php.'
-        folder: 'Folder of the documents'
-        folder_root: Root
-        items_path: 'Path of the list'
-        items_path_help: 'Memories mode: path of the list in the JSON response, e.g. “results”. Empty if the response is the list.'
-        memory_type: 'Type of the memories'
-        mode: Import
-        name: Name
-        project: 'Attach to project'
-        schedule: Sync
-        schedule_help: 'Automatic: needs the worker service (docker compose up -d worker).'
-        text_field: 'Text field'
-        text_field_help: 'Memories mode: field holding the text. Defaults to memory, text or content.'
-        tool: 'Tool to call'
-        tool_help: 'For the “Tool” modes. “Test the connection” lists the available tools.'
-        transport: Transport
-    folder:
-        name: 'New folder'
-        name_placeholder: 'Folder name'
     llm:
-        api_key: 'OpenRouter key'
+        api_key: 'API key'
         api_key_help: 'Empty: the current key is kept. It is encrypted in the database and never shown again.'
+        base_url: 'Server address'
+        base_url_help: 'Server compatible with the OpenAI API, /v1 included. Ollama: http://localhost:11434/v1. Changing the server erases the saved key.'
         chat_model: 'Chat model'
-        chat_model_help: "OpenRouter id, e.g. anthropic/claude-sonnet-4.5. It must call tools and answer in JSON. Empty: the server's one."
+        chat_model_help: 'Id of the model on this server. It must be able to answer in JSON. Empty: the default model.'
         embedding_model: 'Embedding model'
-        embedding_model_help: "Pick it from the list, e.g. openai/text-embedding-3-small. Changing it indexes all the content again. Empty: the server's one."
+        embedding_model_help: 'Changing it indexes all the memories again. Empty: the default model.'
         favorites: 'Favourite models'
         favorites_help: 'Offered first in every model field, for the whole instance.'
         favorites_placeholder: 'Add a model'
         remove_key: 'Remove the key saved here'
     memory:
         text: Memory
-        text_placeholder: 'A short, self-contained fact, e.g. “Detection thresholds live in catalog.ts.”'
+        text_placeholder: 'A short, self-contained fact, e.g. "Detection thresholds live in catalog.ts."'
         type: Type
         visibility: Visibility
     project:
-        auto_garden: 'Nightly auto-gardening'
-        auto_garden_help: 'Re-indexes changed content, verifies up to 5 stale memories and checks for duplicates automatically every night.'
-        chat_model_help: "OpenRouter id, e.g. anthropic/claude-sonnet-4.5. Empty: the instance's one."
-        embedding_model_help: "Pick it from the list. Changing it indexes the project's content again. Empty: the instance's one."
+        auto_garden: 'Nightly upkeep'
+        auto_garden_help: 'Looks every night for duplicates and contradictions among the recent memories.'
+        chat_model_help: 'Empty: the one of the instance.'
+        embedding_model_help: 'Changing it indexes the memories of the project again. Empty: the one of the instance.'
         groups: 'Groups with access'
         name: Name
         repository: Repository
         repository_help: 'Remote of the repository, e.g. github.com/acme/shop: it identifies the project from any machine.'
         repository_path: 'Local path'
-        repository_path_help: 'Folder of the repository on the machine hosting the graph, if it is cloned there.'
+        repository_path_help: 'Folder of the repository on the machine hosting Mnemo, if it is cloned there.'
         slug: Identifier
         slug_help: 'Lowercase letters, digits and dashes. Empty: derived from the name. It never changes afterwards.'
-        webhook_clear: 'Remove saved webhook'
-        webhook_event:
-            briefing: 'Manual business briefing share'
-            pr_contradiction: 'Contradiction detected in a PR review'
-            shadow_blocker: 'New blocking business question (blind spot)'
-        webhook_events: 'Notified events'
-        webhook_format: 'Notification format'
-        webhook_url: 'Webhook URL (HTTPS)'
-        webhook_url_help: 'Encrypted in database with APP_SECRET and never shown again. Leave empty to keep the current URL.'
-    upload:
-        placeholder: 'Drop .md, .pdf or .docx files, or click to browse'
-        remove: Remove
-garden:
-    clean:
-        documents: 'All linked to a rule, code or a memory.'
-        links: 'No link proposed by the LLM awaiting confirmation.'
-        memories: 'All attached, linked and verified.'
-        rules: 'All validated, sourced, linked to code and analysed.'
-    finding:
-        inferred_edges:
-            hint: 'Proposed by the LLM: confirm or unlink them from the pages.'
-            title: 'Inferred links never validated'
-        isolated_documents:
-            hint: 'No rule, no code, no memory: link them or detach them from the project.'
-            title: 'Documents linked to nothing'
-        orphan_memories:
-            hint: 'Attach them to a project, link them, or delete them.'
-            title: 'Memories with no project nor link'
-        rules_not_analyzed:
-            hint: 'Run the analysis (bin/console app:rule:shadow).'
-            title: 'Rules never analysed (blind spots)'
-        rules_to_review:
-            hint: 'Read the extracted statement again and validate it.'
-            title: 'Rules to review'
-        rules_without_code:
-            hint: 'Link the code that implements the rule.'
-            title: 'Rules with no linked code'
-        rules_without_source:
-            hint: 'Find the document that defines the rule.'
-            title: 'Rules with no source document'
-        stale_memories:
-            hint: 'A commit touched a linked file after the verification: verify again or fix the memory.'
-            title: 'Memories whose code changed since their verification'
-        unlinked_memories:
-            hint: 'The subject of the memory may have changed: link it or retract it.'
-            title: 'Memories whose links were all rejected'
-        unverified_memories:
-            hint: 'Run the verification (bin/console app:verify).'
-            title: 'Memories never verified or changed since'
-    lede: 'Gardening is the upkeep of the project knowledge: spotting what is no longer linked, no longer verified or never reviewed, before the agents rely on it. This page changes nothing.'
-    links: 'Inferred links'
-    more: 'And {count} more.'
-    nothing: 'Nothing to tend'
-    state: 'State by family'
-    step:
-        compare: Compare
-        compare_button: 'Look for duplicates and contradictions'
-        compare_text: 'An LLM pass looks for duplicate or contradicting memories.'
-        fix: Fix
-        fix_text: 'Each fix is decided by hand, from the page concerned or in the review queue.'
-        spot: Spot
-        spot_text: 'Checks without an LLM list below what has drifted, by family.'
-    to_tend: 'to tend'
-    total: '{count, plural, one {# item to tend} other {# items to tend}}'
 js:
-    chat:
-        copy_code: 'Copy code'
     confirm: Confirm
     copied: Copied
     galaxy:
-        count: '{memories, plural, one {# memory} other {# memories}} · {subjects, plural, one {# subject} other {# subjects}}'
+        count: '{memories, plural, one {# memory} other {# memories}}, {subjects, plural, one {# subject} other {# subjects}}'
         memories: '{count, plural, one {# memory} other {# memories}}'
         subjects: '{count, plural, one {# subject} other {# subjects}}'
     model:
@@ -1319,27 +191,23 @@ js:
         use: 'Use {model}'
     palette:
         results: '{count, plural, =0 {No result} one {# result} other {# results}}'
-    select:
-        no_results: 'No option matches.'
 keys:
-    all: All
     all_projects: 'All projects'
     copy: Copy
     create: 'Create the key'
     created: 'Key created. It will not be shown again: copy it now.'
     created_at: Created
     edit_projects: Projects
-    edit_projects_help: 'Choose which projects this key can access, or select “All projects”.'
-    edit_projects_title: 'Allowed projects for “{name}”'
-    empty: 'No key'
-    empty_text: 'As long as access is not restricted (APP_ACCESS_ROLE=ROLE_USER), the agents call the server without a key.'
+    edit_projects_title: 'Allowed projects for "{name}"'
+    empty_text: 'No key. The agents need one to read and write.'
     error_name: 'Give a name (100 characters at most).'
-    key: key
+    key: Key
     last_used: 'Last used'
-    lede: 'A key identifies an agent or a machine calling {mcp} and {api}, with the header {header}. Limited to projects, it reads and writes in those only.'
-    placeholder: 'e.g. Claude Code — MacBook'
+    new: 'New key'
+    new_text: 'One per agent or per machine. The key acts on your behalf.'
+    placeholder: 'Claude Code, MacBook'
     projects: 'Allowed projects'
-    projects_help: 'none checked: every project'
+    projects_help: 'A key limited to some projects does not create others.'
     revoke: Revoke
     revoke_confirm: 'Revoke the key {name}?'
     revoke_key: 'Revoke the key'
@@ -1353,43 +221,279 @@ layout:
     theme_dark: 'Switch to the dark theme'
     theme_light: 'Switch to the light theme'
 llm:
-    key: Key
-    key_environment: 'read from the environment'
-    key_interface: 'saved here'
-    key_missing_help: 'without a key, nothing that needs an LLM runs'
-    lede: 'OpenRouter key and models of the whole instance: memory extraction, verification, assistant, review bot, search by meaning. A project can name its own models in its settings; the key stays this one.'
+    key_source:
+        environment: 'The key comes from the server environment.'
+        interface: 'A key is saved here, encrypted.'
+        none: 'No key. A local server may not need one.'
     models: Models
-    refused_chat: 'OpenRouter refused this chat model: {error}'
-    refused_chat_key: 'OpenRouter refused the chat model with this key: {error}'
-    refused_embedding: 'OpenRouter refused the embedding model: {error}'
-    save_help: 'Each save tries the key and both models with a short call.'
-    unavailable: 'No API key for the LLM platform "{platform}": set it in the language model settings or in .env.local.'
+    models_text: 'The chat model extracts the memories from the conversations. The embedding model powers the search by meaning.'
+    refused_chat: 'The server refused this chat model: {error}'
+    refused_chat_key: 'The server refused the chat model with this key: {error}'
+    refused_embedding: 'The server refused the embedding model: {error}'
+    save_help: 'Saving tries the key and both models.'
+    server: Server
+    server_text: 'OpenRouter, OpenAI, Ollama, vLLM, LM Studio: any server compatible with the OpenAI API.'
+    unavailable: 'No API key for the language model. Set it in Language models.'
 locale:
     en: English
     fr: Français
 login:
+    aside: 'Your agents start from what you already decided.'
     continue_with: 'Continue with {provider}'
     create_account: 'Create an account'
     email_or_username: 'Email or username'
-    email_placeholder: 'name@company.com'
-    fallback: 'Fallback account (password)'
-    heading: 'Welcome back'
+    heading: 'Sign in'
     no_account: 'No account yet?'
-    no_provider: 'No sign-in provider is configured ({variables} variables).'
     or: or
     password: Password
-    showcase:
-        alignment: 'Business ↔ Dev alignment'
-        badge: 'Live memory · 100% traceable'
-        memory: 'Graph health'
-        text: 'Business rules, architecture decisions and codebase context unified for product, engineering and AI agents.'
-        title: 'Shared memory, zero drift'
-        verified: Verified
     submit: 'Sign in'
-    subtitle: 'Sign in to your business and engineering knowledge workspace.'
+    subtitle: 'The memory of your projects, for your coding agents.'
     title: 'Sign in'
     toggle_password: 'Show or hide password'
-    username: Username
+memory:
+    adr:
+        alternatives: 'Alternatives ruled out'
+        consequences: Consequences
+        context: Context
+    editor:
+        add_file_label: 'Path of the file, relative to the repository'
+        adr: 'Decision record'
+        created: 'Created on'
+        event:
+            add: Created
+            restored: Restored
+            retracted: Retracted
+            superseded: Superseded
+            update: Edited
+        files: Files
+        history: History
+        length: 'The memory must hold between 1 and 1000 characters.'
+        no_file: 'No file. The memory applies to the whole project.'
+        previous_kept: 'The previous version stays in the history.'
+        remove_file: 'Remove {path}'
+        saved: Saved.
+        unknown_type: 'Unknown memory type.'
+        updated: 'Updated on'
+    graph:
+        collapse: 'Fold every subject'
+        empty: 'No active memory to show.'
+        expand: 'Unfold every subject'
+        file: 'Code file'
+        fit: 'Fit to view'
+        hint: 'Click a subject to unfold it, a memory to open it.'
+        kinds:
+            code_file: 'Code files'
+            none: 'No file'
+            project: Projects
+        label: 'Graph of the memories and their subjects'
+        limit: 'The 300 most recent memories are shown. All of them are in {link}.'
+        open: 'Open its page'
+        project: Project
+        root: 'Memory of'
+        table: 'the list'
+        toolbar: 'Graph navigation'
+        zoom_in: 'Zoom in'
+        zoom_out: 'Zoom out'
+    index:
+        active: Active
+        active_filters: 'Active filters'
+        add: 'Add the memory'
+        agent: Agent
+        all_agents: 'All agents'
+        all_sources: 'All sources'
+        all_types: 'All types'
+        archived: Archived
+        attached_to: 'Attached to {name}'
+        connect_agent: 'Connect an agent'
+        count: '{count, plural, one {# memory} other {# memories}}'
+        empty: 'No memory yet'
+        empty_text: 'Connect your agent: its decisions and your conventions will land here.'
+        filters: 'Memory filters'
+        more_files: '+ {count}'
+        no_archived: 'No archived memory.'
+        no_match: 'No memory matches.'
+        no_project: 'No project. Attach it later.'
+        project: Project
+        remove_filter: 'Remove this filter'
+        search: 'Search the text'
+        search_label: 'Search the memories'
+        session: 'Session {id}'
+        source: Source
+        status: Status
+        unattached: 'No project'
+        updated: Updated
+    new: 'New memory'
+    show:
+        archive: Archive
+        archive_help: 'Archiving hides it from the agents without losing it. Deleting cannot be undone.'
+        archived_text: 'The agents no longer see it.'
+        by: by
+        delete_confirm: 'Delete this memory and its history?'
+        learned_from: 'Learned from'
+        properties: Properties
+        replaces: Replaces
+        restore: Restore
+        retracted: Archived.
+        session: Session
+        superseded: Superseded
+        visibility_help: 'Project: everyone with access to its projects. Group: its members. Private: its author and their agents.'
+        who_sees: 'Who sees this memory'
+    source:
+        aidd: 'AIDD bank'
+        api: 'REST API'
+        chat: 'assistant (V1)'
+        connector: 'connector (V1)'
+        demo: demo
+        learn: 'extracted from a conversation'
+        manual: 'entered by hand'
+        mcp: 'agent (MCP)'
+        rule: 'business rule (V1)'
+        shadow_answer: 'business answer (V1)'
+    tag:
+        group: group
+        private: private
+        retracted: archived
+        superseded: superseded
+    visibility:
+        group: 'Group {name}'
+        private: 'Private (only me)'
+        project: 'Visible to the project'
+nav:
+    activity: Activity
+    all_memories: 'All memories'
+    all_projects: 'All projects'
+    api_keys: 'API keys'
+    appearance: Appearance
+    collapse: 'Collapse the menu'
+    dashboard: Dashboard
+    expand: 'Expand the menu'
+    filter_projects: 'Filter projects'
+    llm: 'Language models'
+    logout: 'Log out'
+    memories: Memories
+    memory_graph: 'Memory graph'
+    no_project: 'No project'
+    no_project_matches: 'No matching project'
+    project_settings: 'Project settings'
+    projects: Projects
+    settings: Settings
+    sidebar: 'Primary navigation'
+    source: 'Source code on GitHub'
+    switch_project: 'Switch project'
+    to_review: 'To review'
+    users: Users
+    wiki: Guide
+    workspace: Workspace
+pager:
+    label: Pagination
+    next: Next
+    previous: Previous
+    status: 'Page {number} of {pages} · {total, number} in total'
+palette:
+    actions: Actions
+    close: close
+    empty: 'No result.'
+    enter: Enter
+    escape: Esc
+    input: 'Search a page, a project, an action or a memory'
+    label: 'Command palette'
+    navigate: navigate
+    open: open
+    pages: Pages
+    placeholder: Search...
+    project_settings: 'Settings of the {name} project'
+    results: Results
+pending:
+    text: 'The account {account} waits for the approval of an administrator.'
+    title: 'Account pending'
+period:
+    24h: '24 h'
+    30d: '30 d'
+    7d: '7 d'
+    90d: '90 d'
+    all: All
+    label: Period
+project:
+    archive: Archive
+    archive_confirm: 'Archive {name}? The agents will no longer read it.'
+    create: 'Create the project'
+    groups_help: 'Their members see the project. A super admin sees every project.'
+    index:
+        actions_for: 'Actions for {name}'
+        active: Active
+        archived: Archived
+        col:
+            name: Project
+        empty: 'No project yet'
+        empty_archived: 'No archived project'
+        empty_text: 'A project creates itself at the first session of a connected agent.'
+        filter_state: 'Filter by state'
+        no_match: 'No project matches "{query}".'
+        search: 'Search a project'
+        sort:
+            memories: 'Most memories'
+            name: Name
+            updated: 'Recently updated'
+        sort_by: 'Sort by'
+    new: 'New project'
+    open_form: 'Open the form'
+    restore: Restore
+    settings:
+        archived: 'Archived project'
+        archived_text: 'Out of the lists, ignored by the agents.'
+        danger: 'Archive or delete the project'
+        danger_text: 'Archiving can be undone. Deleting cannot.'
+        delete_forever: 'Delete for good'
+        delete_text: 'Its memories are kept, without a project. The project, its settings and its proposals disappear. This cannot be undone.'
+        delete_title: 'Delete {name}?'
+        last_auto_garden: 'Last run: {date}'
+        llm_text: 'Leave empty to follow the settings of the instance.'
+        project: Project
+        project_text: 'The git repository identifies the project from any machine.'
+        restore: 'Restore the project'
+        retype: 'Type {slug} again to confirm'
+        retype_title: 'Type "{slug}" exactly'
+proposal:
+    apply:
+        contradiction: 'Keep the selection'
+        duplicate: 'Keep the selection'
+        new: Add
+        retracts: Archive
+        supersedes: Replace
+        updates: Edit
+    auto_apply: '{count, plural, one {Apply the safest one} other {Apply the # safest}}'
+    axes: 'durability {durability}, reuse {reuse}, project fit {fit}, risk {risk}'
+    current: Current
+    empty: 'Nothing to review'
+    empty_text: 'Only conflicts land here. New memories go straight in.'
+    evidence: Evidence
+    filter_kind: 'Filter by kind'
+    find_duplicates: 'Find duplicates'
+    keep:
+        contradiction: 'Which one is true?'
+        duplicate: 'Which one to keep?'
+    lesson: 'Text of the memory'
+    open_memory: Open
+    pending: '{count} pending'
+    proposed: Proposed
+    reject: Reject
+    reject_reason:
+        duplicate: 'Already known / duplicate'
+        label: 'Rejection reason'
+        outdated: 'Outdated information'
+        placeholder: 'Reason (optional)'
+        too_obvious: 'Too obvious / in code'
+        wrong: 'Inaccurate or off-topic'
+    score: Score
+    see_memories: 'See the memories'
+    title:
+        contradiction: 'Two memories contradict each other'
+        duplicate: 'Two memories say the same thing'
+        new: 'New memory'
+        retracts: 'Archive a memory'
+        supersedes: 'Replace a memory'
+        updates: 'Edit a memory'
+    why: Why
 register:
     email: 'Email address'
     error:
@@ -1402,595 +506,11 @@ register:
     has_account: 'Already have an account?'
     heading: 'Create an account'
     name: 'Full name'
-    name_placeholder: 'Alex Morgan'
+    password: Password
     password_confirm: 'Confirm password'
-    password_placeholder: 'At least 10 characters'
     submit: 'Create account'
     subtitle: 'Your account will be activated once approved by an administrator.'
     title: Register
-memory:
-    about:
-        empty: 'No linked memory. Link a memory from its page.'
-    adr:
-        alternatives: 'Alternatives ruled out'
-        consequences: Consequences
-        context: Context
-    editor:
-        adr: 'Decision record'
-        created: 'Created on'
-        event:
-            add: Created
-            retracted: Retracted
-            superseded: Superseded
-            update: Edited
-        history: History
-        length: 'The memory must hold between 1 and 1000 characters.'
-        link: 'Link a file, a document or a rule'
-        link_label: 'Search a file, a document or a rule to link'
-        linked_to: 'Linked to'
-        no_match: 'Nothing matches.'
-        no_match_project: 'Nothing matches (attach a project to link its code and rules).'
-        previous_kept: 'The previous version stays in the history.'
-        saved: 'Saved.'
-        unknown_type: 'Unknown memory type.'
-        updated: 'Updated on'
-    graph:
-        collapse: 'Fold every subject'
-        document: Document
-        empty: 'No active memory to show.'
-        expand: 'Unfold every subject'
-        file: 'Code file'
-        fit: 'Fit to view'
-        hint: 'Click a category or a subject to unfold or fold it, a memory to open its page.'
-        kinds:
-            business_rule: 'Business rules'
-            code_file: 'Code files'
-            document: Documents
-            none: 'No link'
-            project: Projects
-        label: 'Graph of the memories and their subjects'
-        lede: 'The tree starts from the project, splits by kind of subject (files, rules, documents), then by subject; under each subject are stacked the memories about it. A memory linked to nothing sits under its project.'
-        limit: 'The 300 most recent active memories are shown. The full list, with filters, is in {link}.'
-        memory: Memory
-        open: 'Open its page'
-        project: Project
-        root: 'Memory of'
-        rule: 'Business rule'
-        table: 'the memory table'
-        toolbar: 'Graph navigation'
-        zoom_in: 'Zoom in'
-        zoom_out: 'Zoom out'
-    graph_short: Graph
-    index:
-        active: Active
-        active_filters: 'Active filters'
-        add: 'Add the memory'
-        all_groups: All
-        all_sources: 'All sources'
-        all_types: 'All types'
-        any_verification: 'Any verification'
-        archived: Archived
-        attached_to: 'Attached to {name}'
-        count_project: '{count} attached to {name}'
-        density: 'Display density'
-        density_comfortable: Comfortable
-        density_compact: Compact
-        empty: 'No memory'
-        empty_text: 'Add one above; the agents (Claude Code, MCP) also send them automatically.'
-        filters: 'Memory filters'
-        links: Links
-        no_match: 'No memory matches.'
-        no_project: 'No project, attach it later'
-        project: Project
-        search: 'Search the text'
-        search_label: 'Search the memories'
-        source: Source
-        status: Status
-        updated: Updated
-    new: 'New memory'
-    show:
-        archived_text: 'Archived: no longer shows in search nor to the agents.'
-        by: by
-        checked_against: 'Against'
-        checked_at: 'On'
-        delete: 'Delete the memory'
-        delete_confirm: 'Delete this memory and its links?'
-        delete_help: 'Also deletes its links. Cannot be undone.'
-        group_deleted: deleted
-        learned_from: 'Learned from'
-        never_verified: 'Never verified against the graph.'
-        replaces: Replaces
-        retired: Retired
-        sources: 'Sources:'
-        sources_label: Sources
-        superseded: Superseded
-        text_changed: 'The text has changed since: verify it again.'
-        tier_graph: 'Code graph, no LLM'
-        tier_knowledge: 'Linked rules, documents and code, one LLM call'
-        tier_none: 'No source'
-        verify: Verify
-        verify_help: 'Cited paths against the code graph, then linked rules and documents.'
-        visibility_help: 'Project: everyone with access to its projects. Group: its members. Private: its author and their agents.'
-        who_sees: 'Who sees this memory'
-    source:
-        aidd: 'AIDD bank'
-        chat: 'project assistant'
-        connector: connector
-        demo: demo
-        learn: 'extracted by an LLM'
-        manual: 'entered by hand'
-        mcp: 'agent (MCP)'
-        shadow_answer: 'business answer'
-    tag:
-        group: group
-        private: private
-        retired: retired
-        superseded: superseded
-    tree:
-        by_source: 'By source'
-        by_type: 'By type'
-        empty: 'No memory.'
-        filter: 'Filter the memories'
-        group_by: 'Group by'
-        label: 'Memories by group'
-        no_source: 'No source'
-    verification: Verification
-    visibility:
-        group: 'Group {name}'
-        private: 'Private (only me)'
-        project: 'Visible to the project'
-nav:
-    activity: Activity
-    agent_assets: 'Agent skills'
-    alignment: Alignment
-    all_documents: 'All documents'
-    all_memories: 'All memories'
-    all_projects: 'All projects'
-    api_keys: 'API keys'
-    appearance: Appearance
-    assistant: Assistant
-    briefing: 'Business briefing'
-    code: Code
-    collapse: 'Collapse the menu'
-    connectors: Connectors
-    count_to_review: '{count} to review'
-    dashboard: Dashboard
-    documents: Documents
-    expand: 'Expand the menu'
-    factory: 'Software Factory'
-    filter_projects: 'Filter projects'
-    garden: Gardening
-    hint_code: code
-    hint_commands: commands
-    knowledge: Knowledge
-    llm: 'Language models'
-    logout: 'Log out'
-    memories: Memories
-    memory_graph: 'Memory graph'
-    no_project: 'No project'
-    no_project_matches: 'No matching project'
-    overview: Overview
-    project_settings: 'Project settings'
-    projects: Projects
-    questions: 'Business questions'
-    rules: 'Business rules'
-    settings: Settings
-    sidebar: 'Primary navigation'
-    source: 'Source code on GitHub'
-    studio: 'Editor (Studio)'
-    studio_agents: 'Studio & Agents'
-    switch_project: 'Switch project'
-    to_review: 'To review'
-    tools: Tools
-    users: Users
-    wiki: Wiki
-    workspace: Workspace
-pager:
-    label: Pagination
-    next: Next
-    previous: Previous
-    status: 'Page {number} of {pages} · {total, number} in total'
-palette:
-    actions: Actions
-    appearance: 'Appearance and theme'
-    close: close
-    empty: 'No result.'
-    enter: Enter
-    escape: Esc
-    files: Files
-    github: 'Connect GitHub repositories'
-    input: 'Search a page, a project, an action or a memory'
-    input_with_files: 'Search a page, a project, an action, a memory or a file'
-    label: 'Command palette'
-    navigate: navigate
-    open: open
-    pages: Pages
-    placeholder: Search…
-    project_settings: 'Settings of the {name} project'
-    results: Results
-pending:
-    text: 'The account {account} exists but is not active. A super admin must activate it before it gives access to the graph.'
-    title: 'Account pending'
-period:
-    24h: '24 h'
-    30d: '30 d'
-    7d: '7 d'
-    90d: '90 d'
-    all: All
-    label: Period
-project:
-    archive: Archive
-    archive_confirm: 'Archive {name}? The agents will no longer read it and its connectors will no longer sync.'
-    archived: Archived
-    code:
-        capabilities: 'Capabilities detected in the code paths'
-        empty: 'No code file'
-        empty_text: 'Code comes with a GitHub or GitLab connector, or by importing a graph extracted with graphify.'
-    create: 'Create the project'
-    groups_help: 'Their members see the project. A super admin sees every project.'
-    index:
-        actions_for: 'Actions for {name}'
-        active: Active
-        archived: Archived
-        cli_lede: 'Extract the graph of a repository with graphify, then import it:'
-        cli_name: Name
-        cli_repository: repository
-        col:
-            action: Actions
-            code: Code
-            content: Content
-            name: Project
-            rules: 'Validated rules'
-            status: Status
-        documents: '{count, plural, one {# document} other {# documents}}'
-        empty_archived: 'No archived project'
-        empty_archived_text: 'An archived project stays readable, but the agents no longer read it and its connectors no longer sync.'
-        empty_text: 'A project brings together the code of a repository, its documents, its business rules and its memories.'
-        files: '{count, plural, one {# file} other {# files}}'
-        filter_state: 'Filter by state'
-        memories: '{count, plural, one {# memory} other {# memories}}'
-        no_match: 'No project matches "{query}".'
-        no_rule: 'No rule'
-        rules: '{count, plural, one {# rule} other {# rules}}'
-        search: 'Search a project'
-        see_active: 'See the active projects'
-        sort:
-            memories: 'Most memories'
-            name: Name
-            updated: 'Recently updated'
-        sort_by: 'Sort by'
-        status:
-            archived: Archived
-            empty: Empty
-            ready: 'Up to date'
-        symbols: '{count, plural, one {# symbol} other {# symbols}}'
-        validated: '{validated} of {total} rules validated'
-    new: 'New project'
-    new_lede: 'A project groups the documents, rules, memories and code of a repository.'
-    open_form: 'Open the form'
-    restore: Restore
-    settings:
-        archive: 'Archive the project'
-        archived: 'Archived project'
-        archived_text: 'Out of the lists, ignored by the agents, connectors stopped. Its pages stay readable at their address.'
-        connectors: Connectors
-        danger: 'Archive or delete the project'
-        danger_text: 'Archiving can be undone. Deleting cannot.'
-        delete: 'Delete the project'
-        delete_forever: 'Delete for good'
-        delete_text: 'Its code graph, business rules and {count, plural, one {# connector} other {# connectors}}, clones included, are deleted. Its documents and memories stay in the workspace, detached from the project. Cannot be undone.'
-        delete_title: 'Delete {name}?'
-        last_auto_garden: 'Last run: {date}'
-        no_connector: 'No connector feeds this project.'
-        notifications: 'Notifications (Slack / Discord / Teams)'
-        notifications_lede: 'Receive a focused alert when a blocking business question appears or a PR contradicts a validated rule.'
-        project: Project
-        restore: 'Restore the project'
-        retype: 'Type {slug} again to confirm'
-        retype_title: 'Type “{slug}” exactly'
-        webhook_configured: '{format} webhook configured and encrypted.'
-        webhook_test: 'Test webhook'
-proposal:
-    apply: Apply
-    apply_rule: 'Validate and create rule'
-    apply_skill: 'Apply skill'
-    archives: 'Archives:'
-    auto_apply_button: 'Validate signals {threshold}–{max} ({count})'
-    axes: 'durability {durability}, reuse {reuse}, project fit {fit}, risk {risk}'
-    back_to_grooming: 'Back to grooming'
-    choose_apply: 'Choose and apply'
-    choose_pair: 'Pick one'
-    col:
-        actions: Actions
-        proposal: Proposal
-        signal: Signal
-    edit: 'Edit / details'
-    empty: 'Nothing to review. Proposals come from {command}, the MCP tool {tool}, rule extraction from documents, gardening and memory verification.'
-    empty_grooming: 'All proposals from this grooming swarm have already been reviewed.'
-    evidence: Evidence
-    evidence_source: 'Evidence and source'
-    excerpt: 'Document excerpt'
-    filter_grooming: 'Grooming swarm filter'
-    filter_kind: 'Filter by kind'
-    grooming_chip: 'Swarm: {topic}'
-    keep: 'Keep (the other is archived):'
-    keep_merge: 'Keep (the other is merged into it, then archived):'
-    lede: 'What the LLM proposes only enters the graph once applied here. A superseded or retracted memory is archived, not deleted.'
-    lesson: 'Text of the memory'
-    links: 'Proposed links'
-    page: page
-    pending: '{count} pending'
-    pending_project: '{count} pending for {name}'
-    proposed: Proposed
-    quick_apply: 'Quick apply'
-    reject: Reject
-    reject_confirm: 'Reject this proposal?'
-    reject_reason:
-        duplicate: 'Already known / duplicate'
-        label: 'Rejection reason'
-        outdated: 'Outdated information'
-        placeholder: 'Reason (optional)…'
-        too_obvious: 'Too obvious / in code'
-        wrong: 'Inaccurate or off-topic'
-    replaces_text: 'Replaces the text of:'
-    retract: 'Retract:'
-    retract_memory: 'Retract the memory'
-    retracts: Retracts
-    score_label: Score
-    skill:
-        action_create: 'New skill'
-        action_update: 'Update'
-        previous: 'View current content'
-    source:
-        conversation: conversation
-        diff: diff
-        file: file
-        review: review
-    type: Type
-    updates: Updates
-    verdict_label: Verdict
-    why: Why
-question:
-    empty: 'No open business question. Questions appear whenever a blind-spot analysis detects an ambiguity on a rule.'
-    filter_severity: 'Filter by severity'
-    lede: 'Ambiguities detected on your business rules awaiting clarification. Every answer is archived and can become a decision shared with developers and their AI agents.'
-rule:
-    editor:
-        link_code: 'Link a code file…'
-        link_doc: 'Link a source document…'
-        saved: 'Rule saved.'
-        statement: 'Rule statement'
-        statement_placeholder: 'Describe the expected business rule, its thresholds and exceptions…'
-        title: 'Rule title'
-    index:
-        drop_documents: 'Drop documents'
-        empty: 'No business rule'
-        empty_text: "Rules come from extracting the project's business documents."
-        files_title: 'Linked files, verified ones included'
-        filter_status: 'Filter by status'
-        new: 'New rule'
-        new_submit: 'Create rule'
-        new_text: 'Add a business rule to the project: it gets an automatic RG code and can be linked to code files and documents.'
-        new_title: 'New business rule'
-        new_title_placeholder: 'e.g. Discount capped at 10%'
-        none_in_status: 'No rule in this status.'
-        shadow_count: '{count, plural, one {# blind spot} other {# blind spots}}'
-        shadow_title: 'Blind spots to clear with the business'
-        validated: Validated
-        verified_count: '{count} verified'
-    show:
-        analyse: Analyse
-        answer_label: 'Business answer'
-        answer_optional_placeholder: 'Business answer (optional): clarify the expected behaviour…'
-        answer_placeholder: 'Enter the expected business answer…'
-        answer_submit: 'Save answer'
-        append_statement: 'Append to rule statement'
-        blocker: Blocker
-        implemented_by: 'Implemented by'
-        last_analysis: 'Last analysis on {date}; analysing again replaces the list.'
-        major: Major
-        mentions: 'Cited in the history'
-        minor: Minor
-        never_analysed: 'Never analysed: what the rule leaves the developer to guess (assumptions, ambiguous terms, edge cases...).'
-        no_document: 'No document defines this rule.'
-        no_file: 'No code file linked to this rule.'
-        reanalyse: 'Analyse again'
-        resolved: Resolved
-        resolved_history: '{count, plural, one {# archived business answer} other {# archived business answers}}'
-        save_decision: 'Save as decision for AI agents'
-        shadow: 'Blind spots'
-        sources: Sources
-        unvalidate: 'Back to review'
-        validate: 'Validate the rule'
-    source_documents: 'Source documents'
-    validated: Validated
 toast:
     close: 'Close the notification'
     region: Notifications
-verdict:
-    conflict: 'Conflicting sources'
-    never: 'Never verified'
-    refuted: Refuted
-    title: 'Checked against the graph'
-    unverified: 'Cannot be verified'
-    verified: Verified
-
-studio:
-    flash:
-        created: 'File “{name}” created in Studio.'
-        empty_content: 'Content cannot be empty.'
-        invalid_kind: 'Unsupported file type.'
-        name_required: 'Provide a file name.'
-        saved: 'File “{name}” saved.'
-    form:
-        create_submit: 'Create file'
-        description: 'Description (optional)'
-        description_placeholder: 'What this skill does or document summary…'
-        document_md: 'Markdown document (.md)'
-        folder: 'Folder (for documents only)'
-        kind: 'File type'
-        name: Name
-        name_placeholder: 'e.g. pr-review or API Architecture'
-    group:
-        agents: agents
-        commands: commands
-        documents: documents
-        skills: skills
-    group_empty: 'No files'
-    mode_edit: Editor
-    mode_preview: Preview
-    new_file: 'New file'
-    open_document: 'Open document page'
-    search_placeholder: 'Search files…'
-    title: Studio
-    tree_label: 'Project files tree'
-    unsaved: '• Unsaved'
-    view_mode: 'Editor view mode'
-
-addon:
-    category:
-        factory: 'Software Factory'
-        integration: Integration
-        knowledge: Knowledge
-        runner: Runner
-    code_graph:
-        description: 'Indexes the Git repository, maps symbols and links source files to business rules.'
-        name: 'Code Graph'
-    factory:
-        description: 'Orchestrates agent sessions, multi-agent swarms and live execution journals.'
-        name: 'Software Factory'
-    garden:
-        description: 'Keeps the knowledge graph healthy by detecting duplicates, contradictions and stale rules.'
-        name: Gardening
-    scope:
-        both: 'Workspace & Project'
-        project: Project
-        workspace: Workspace
-    studio:
-        description: 'Integrated editor for project Markdown documents, skills and agent assets.'
-        name: Studio
-    webhooks:
-        description: 'Real-time notifications to Slack, Discord or Microsoft Teams for alerts and PR checks.'
-        name: 'Webhooks & Alerts'
-
-marketplace:
-    action:
-        disable: Disable
-        enable: Enable
-    active_count: '{active}/{total} active'
-    categories_label: 'Addon categories'
-    category_all: All
-    empty:
-        text: 'No addons are registered in this category yet.'
-        title: 'No addons'
-    flash:
-        disabled: 'Addon “{name}” disabled.'
-        enabled: 'Addon “{name}” enabled.'
-        preset_applied: 'Preset “{preset}” applied.'
-    nav: Marketplace
-    override: Custom
-    preset:
-        active: Active
-        apply: Apply
-        business:
-            description: 'Lightweight business mode: knowledge, rules, gardening and alerts — hides Factory, Studio and Code Graph.'
-            name: 'Business Pilot'
-        factory:
-            description: 'Full suite: enables every module including Software Factory, Studio and Code Graph.'
-            name: 'Software Factory'
-    presets_label: 'Quick presets'
-    scope_label: 'Configuration scope'
-    scope_workspace: 'Whole workspace'
-    status:
-        active: Active
-        inactive: Inactive
-    title: Marketplace
-    workspace_only: 'Workspace-wide'
-
-grooming:
-    addon:
-        description: 'Multi-round 3-agent debate (Product, Architect, Critic) + Groomer synthesis to surface blind spots and propose business rules and memories.'
-        name: 'Grooming Swarm'
-    agent:
-        architect: 'Tech Architect'
-        cartographe: Cartographer
-        critique: 'Critic & QA'
-        groomer: Groomer
-        product: 'Product & Business'
-    blockers_short: '{count, plural, =1 {1 blocker} other {# blockers}}'
-    col:
-        date: Date
-        proposals: Proposals
-        questions: Questions
-        readiness: Readiness
-        topic: Topic
-    flash:
-        completed: 'Grooming “{topic}” completed ({score}%) · {proposals, plural, =0 {no proposals} =1 {1 proposal created} other {# proposals created}} · {questions, plural, =0 {no open questions} =1 {1 open question} other {# open questions}}.'
-        started: 'Grooming swarm started on “{topic}” ({rounds, plural, =1 {1 round} other {# rounds}} in background).'
-        topic_required: 'Provide a topic to groom.'
-    form:
-        context: 'Additional context (optional)'
-        context_placeholder: 'Product constraints, ticket excerpt, target scope…'
-        rounds: 'Discussion rounds'
-        rounds_1: '1 round (fast)'
-        rounds_2: '2 rounds (recommended)'
-        rounds_3: '3 rounds (deep debate)'
-        submit: 'Run grooming swarm'
-        suggestions: 'Suggested topics:'
-        topic: 'Topic or feature to groom'
-        topic_placeholder: 'e.g. Cart discount policy, Multi-currency billing…'
-    history:
-        count: '{count, plural, =1 {1 run} other {# runs}}'
-        empty: 'No grooming runs yet. Launch the swarm on a topic above.'
-        title: 'Run history'
-    kpi:
-        agents: '{count, plural, =1 {1 turn completed} other {# turns completed}}'
-        blockers: '{count, plural, =0 {no blocking questions} =1 {1 blocking question} other {# blocking questions}}'
-    launch:
-        title: 'New grooming analysis'
-    modal:
-        back: 'Back to history'
-        body: 'The 3 agents (Product, Architect, Critic) are debating “{topic}” in the background ({rounds, plural, =1 {1 round} other {# rounds}} + synthesis). You can close this dialog and come back later, or stay here while it updates automatically.'
-        close: 'Close and watch'
-        reopen: 'Show progress'
-        title: 'Grooming swarm in progress'
-    nav: 'Grooming Swarm'
-    pipeline:
-        label: '3-agent debate'
-    proposal_status:
-        applied: Applied
-        pending: Pending
-        rejected: Rejected
-    readiness:
-        not_ready: 'Blockers to resolve'
-        partial: 'Needs refinement'
-        ready: 'Ready to implement'
-    round:
-        initial: 'Initial positions'
-        label: 'Round {round}/{total}'
-        refinement: 'Refinement & cross-feedback'
-        synthesis: 'Final synthesis · Groomer'
-    rounds_badge: '{count, plural, =1 {1 round} other {# rounds}}'
-    severity:
-        blocking: Blocking
-        important: Important
-        nice_to_have: 'Nice to have'
-    show:
-        agents_title: 'Swarm debate'
-        executive_summary: 'Executive summary'
-        input_context: 'Provided context'
-        open_proposals: 'Open /proposals'
-        proposals_empty: 'No new proposals generated (already covered or pending).'
-        proposals_title: 'Created proposals'
-        questions_empty: 'No open questions identified.'
-        questions_title: 'Open business questions'
-        readiness_label: 'Readiness: {score}%'
-        rerun: 'Re-run on topic'
-        review_in_proposals: 'Review in /proposals'
-        view_proposal: 'View in /proposals'
-    status:
-        completed: Completed
-        failed: Failed
-        running: Running
-        running_hint: 'Debate running ({done}/{total} steps)…'
-    title: 'Grooming Swarm'

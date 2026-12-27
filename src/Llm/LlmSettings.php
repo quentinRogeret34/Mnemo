@@ -6,56 +6,65 @@ use App\Entity\Project;
 use App\Entity\Setting;
 use App\Security\SecretBox;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Generic\EmbeddingsModel;
-use Symfony\AI\Platform\Bridge\OpenRouter\Factory;
-use Symfony\AI\Platform\Bridge\OpenRouter\ModelCatalog;
+use Symfony\AI\Platform\Bridge\Generic\Factory;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
-use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Single place that says which platform, key and models the application uses for chat and for embeddings.
- * The key and the models set from the interface win over the environment; a project may name its own models.
+ * Single place that says which server, key and models the application uses for chat and for embeddings: any server with
+ * the OpenAI API (OpenRouter, OpenAI, Mistral, Ollama, LM Studio, vLLM...).
+ * What is set from the interface wins over the environment; a project may name its own models.
  */
 final class LlmSettings implements ResetInterface
 {
-    public const PLATFORMS = ['openrouter'];
-    public const KEY = 'llm.openrouter_key';
+    public const BASE_URL = 'llm.base_url';
+    public const KEY = 'llm.api_key';
     public const CHAT_MODEL = 'llm.chat_model';
     public const EMBEDDING_MODEL = 'llm.embedding_model';
+
+    private const OPENROUTER_HOST = 'openrouter.ai';
 
     /** @var array<string, string>|null */
     private ?array $stored = null;
 
-    /** @var array<string, PlatformInterface> */
-    private array $keyed = [];
-
-    /**
-     * @param ServiceLocator<PlatformInterface> $platforms
-     */
     public function __construct(
-        #[AutowireLocator(['openrouter' => new Autowire(service: 'ai.platform.openrouter')])]
-        private readonly ServiceLocator $platforms,
-        #[Autowire(env: 'LLM_PLATFORM')]
-        public readonly string $chatPlatform,
+        #[Autowire(env: 'LLM_BASE_URL')]
+        public readonly string $defaultBaseUrl,
+        #[Autowire(env: 'default:app.openrouter_key:LLM_API_KEY')]
+        #[\SensitiveParameter]
+        private readonly ?string $defaultKey,
         #[Autowire(env: 'LLM_MODEL')]
         public readonly string $defaultChatModel,
-        #[Autowire(env: 'EMBEDDING_PLATFORM')]
-        public readonly string $embeddingPlatform,
         #[Autowire(env: 'EMBEDDING_MODEL')]
         public readonly string $defaultEmbeddingModel,
-        #[Autowire(env: 'OPENROUTER_API_KEY')]
-        #[\SensitiveParameter]
-        private readonly string $openRouterKey,
-        private readonly ?EntityManagerInterface $entityManager = null,
-        private readonly ?SecretBox $secretBox = null,
         private readonly ?HttpClientInterface $httpClient = null,
         private readonly ?EventDispatcherInterface $eventDispatcher = null,
+        private readonly ?EntityManagerInterface $entityManager = null,
+        private readonly ?SecretBox $secretBox = null,
     ) {
+    }
+
+    public function baseUrl(): string
+    {
+        return rtrim($this->stored()[self::BASE_URL] ?? $this->defaultBaseUrl, '/');
+    }
+
+    /**
+     * The key of the environment is only sent to the server of the environment.
+     */
+    public function apiKey(): string
+    {
+        $encrypted = $this->stored()[self::KEY] ?? null;
+        if (null !== $encrypted && null !== $this->secretBox) {
+            return $this->secretBox->decrypt($encrypted);
+        }
+
+        return rtrim($this->defaultBaseUrl, '/') === $this->baseUrl() ? trim((string) $this->defaultKey) : '';
     }
 
     public function chatModel(?Project $project = null): string
@@ -69,33 +78,34 @@ final class LlmSettings implements ResetInterface
     }
 
     /**
-     * @param string|null $key a key to try before it is saved; the configured one otherwise
+     * @param string|null $baseUrl a server to try before it is saved; the configured one otherwise
+     * @param string|null $key     a key to try before it is saved; the configured one otherwise
      */
-    public function platform(string $name, #[\SensitiveParameter] ?string $key = null): PlatformInterface
+    public function chatPlatform(?string $baseUrl = null, #[\SensitiveParameter] ?string $key = null): PlatformInterface
     {
-        if (!$this->platforms->has($name)) {
-            throw new \InvalidArgumentException(\sprintf('Unknown LLM platform "%s", expected one of: %s.', $name, implode(', ', self::PLATFORMS)));
-        }
-        $key ??= $this->storedKey();
-
-        return null === $key
-            ? $this->platforms->get($name)
-            : $this->keyed[hash('sha256', $key)] ??= Factory::createPlatform($key, $this->httpClient, eventDispatcher: $this->eventDispatcher);
+        return $this->platform(new AnyModelCatalog(CompletionsModel::class), $baseUrl, $key);
     }
 
     /**
-     * Embedding models the OpenRouter bridge knows: any other id would be sent to the chat endpoint.
-     *
-     * @return list<string>
+     * @param string|null $baseUrl a server to try before it is saved; the configured one otherwise
+     * @param string|null $key     a key to try before it is saved; the configured one otherwise
      */
-    public function embeddingModels(): array
+    public function embeddingPlatform(?string $baseUrl = null, #[\SensitiveParameter] ?string $key = null): PlatformInterface
     {
-        return array_keys(array_filter((new ModelCatalog())->getModels(), static fn (array $model): bool => EmbeddingsModel::class === $model['class']));
+        return $this->platform(new AnyModelCatalog(EmbeddingsModel::class), $baseUrl, $key);
     }
 
-    public function isConfigured(string $platform): bool
+    /**
+     * A local server needs no key; OpenRouter, the default, refuses every call without one.
+     */
+    public function isConfigured(): bool
     {
-        return 'openrouter' === $platform && (null !== $this->storedKey() || '' !== trim($this->openRouterKey));
+        return '' !== $this->apiKey() || !$this->isOpenRouter();
+    }
+
+    public function isOpenRouter(): bool
+    {
+        return self::OPENROUTER_HOST === parse_url($this->baseUrl(), \PHP_URL_HOST);
     }
 
     /**
@@ -103,7 +113,11 @@ final class LlmSettings implements ResetInterface
      */
     public function keySource(): ?string
     {
-        return null !== $this->storedKey() ? 'interface' : ('' !== trim($this->openRouterKey) ? 'environment' : null);
+        return match (true) {
+            isset($this->stored()[self::KEY]) => 'interface',
+            '' !== $this->apiKey() => 'environment',
+            default => null,
+        };
     }
 
     /**
@@ -112,14 +126,21 @@ final class LlmSettings implements ResetInterface
     public function reset(): void
     {
         $this->stored = null;
-        $this->keyed = [];
     }
 
-    private function storedKey(): ?string
+    private function platform(AnyModelCatalog $catalog, ?string $baseUrl, #[\SensitiveParameter] ?string $key): PlatformInterface
     {
-        $encrypted = $this->stored()[self::KEY] ?? null;
+        $key ??= $this->apiKey();
 
-        return null === $encrypted || null === $this->secretBox ? null : $this->secretBox->decrypt($encrypted);
+        return Factory::createPlatform(
+            $baseUrl ?? $this->baseUrl(),
+            '' === $key ? null : $key,
+            $this->httpClient,
+            $catalog,
+            eventDispatcher: $this->eventDispatcher,
+            completionsPath: '/chat/completions',
+            embeddingsPath: '/embeddings',
+        );
     }
 
     /**
@@ -129,7 +150,7 @@ final class LlmSettings implements ResetInterface
     {
         if (null === $this->stored) {
             $this->stored = [];
-            foreach ($this->entityManager?->getRepository(Setting::class)->findBy(['name' => [self::KEY, self::CHAT_MODEL, self::EMBEDDING_MODEL]]) ?? [] as $setting) {
+            foreach ($this->entityManager?->getRepository(Setting::class)->findBy(['name' => [self::BASE_URL, self::KEY, self::CHAT_MODEL, self::EMBEDDING_MODEL]]) ?? [] as $setting) {
                 $this->stored[$setting->getName()] = $setting->getValue();
             }
         }

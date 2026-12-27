@@ -1,144 +1,73 @@
 {% extends 'base.html.twig' %}
 
-{% block crumbs %}<span class="crumbs__current">{{ 'nav.projects'|trans }}</span>{% endblock %}
-
-{% block header_actions %}
-    {% if may_create %}<button class="button button--primary" type="button" commandfor="project-new" command="show-modal"><twig:ux:icon name="lucide:plus" />{{ 'project.new'|trans }}</button>{% endif %}
-{% endblock %}
+{% block crumbs %}<span class="crumbs__current" aria-current="page">{{ 'nav.projects'|trans }}</span>{% endblock %}
 
 {% block body %}
-    <div class="view-head">
-        <h1><twig:ux:icon name="lucide:layout-grid" />{{ 'nav.projects'|trans }}</h1>
-        <span class="view-head__meta">{{ total }}</span>
+    {% set state = {q: q ?: null, sort: sort != 'name' ? sort : null}|filter(v => v is not null) %}
+
+    <div class="page-head">
+        <h1>{{ 'nav.projects'|trans }}</h1>
+        <span class="page-head__count">{{ total }}</span>
+        {% if may_create %}
+            <div class="page-head__actions"><button class="button button--primary" type="button" commandfor="project-new" command="show-modal"><twig:ux:icon name="lucide:plus" />{{ 'project.new'|trans }}</button></div>
+        {% endif %}
     </div>
 
-    <form class="list-toolbar" method="get" action="{{ path('project_index') }}" role="search" data-controller="autosubmit">
-        {% if archived or archived_count > 0 %}
-            <nav class="tabs" aria-label="{{ 'project.index.filter_state'|trans }}">
-                <a href="{{ path('project_index', {q: q ?: null, sort: sort != 'name' ? sort : null}|filter(v => v is not null)) }}" {% if not archived %}aria-current="page"{% endif %}>{{ 'project.index.active'|trans }}</a>
-                <a href="{{ path('project_index', {archived: 1, q: q ?: null, sort: sort != 'name' ? sort : null}|filter(v => v is not null)) }}" {% if archived %}aria-current="page"{% endif %}><twig:ux:icon name="lucide:archive" />{{ 'project.index.archived'|trans }}</a>
-            </nav>
-        {% endif %}
-        {% if archived %}<input type="hidden" name="archived" value="1">{% endif %}
-        <label class="list-toolbar__sort">
-            <span>{{ 'project.index.sort_by'|trans }}</span>
-            <select class="select" name="sort" data-action="autosubmit#submit">
+    {% if total > 0 or other_count > 0 %}
+        <form class="toolbar" method="get" action="{{ path('project_index') }}" role="search" data-controller="autosubmit">
+            {% if archived %}<input type="hidden" name="archived" value="1">{% endif %}
+            <div class="search">
+                <input class="input" type="search" name="q" value="{{ q }}" placeholder="{{ 'project.index.search'|trans }}" aria-label="{{ 'project.index.search'|trans }}" data-search-input>
+                <button class="icon-button" type="submit" aria-label="{{ 'common.filter'|trans }}">{{ ux_icon('lucide:search') }}</button>
+            </div>
+            <select class="select" name="sort" aria-label="{{ 'project.index.sort_by'|trans }}" data-action="autosubmit#submit">
                 {% for item in sorts %}<option value="{{ item }}" {{ sort == item ? 'selected' }}>{{ ('project.index.sort.' ~ item)|trans }}</option>{% endfor %}
             </select>
-        </label>
-        <div class="list-toolbar__search">
-            <input class="input" type="search" name="q" value="{{ q }}" placeholder="{{ 'project.index.search'|trans }}" aria-label="{{ 'project.index.search'|trans }}">
-            <button class="list-toolbar__go" type="submit" aria-label="{{ 'project.index.search'|trans }}">{{ ux_icon('lucide:search') }}</button>
-        </div>
-    </form>
+            {% if archived or other_count > 0 %}
+                <nav class="tabs" aria-label="{{ 'project.index.filter_state'|trans }}">
+                    <a href="{{ path('project_index', state) }}" {% if not archived %}aria-current="page"{% endif %}>{{ 'project.index.active'|trans }}</a>
+                    <a href="{{ path('project_index', state|merge({archived: 1})) }}" {% if archived %}aria-current="page"{% endif %}>{{ 'project.index.archived'|trans }}</a>
+                </nav>
+            {% endif %}
+        </form>
+    {% endif %}
 
-    {% if projects is empty and q %}
-        <p class="block__empty">{{ 'project.index.no_match'|trans({query: q}) }}</p>
-    {% elseif projects is empty and archived %}
-        <twig:EmptyState :title="'project.index.empty_archived'|trans" :text="'project.index.empty_archived_text'|trans">
-            <twig:block name="icon"><twig:ux:icon name="lucide:archive" /></twig:block>
-            <twig:block name="actions"><a class="button" href="{{ path('project_index') }}">{{ 'project.index.see_active'|trans }}</a></twig:block>
-        </twig:EmptyState>
-    {% elseif projects is empty %}
-        <twig:EmptyState :title="'nav.no_project'|trans" :text="'project.index.empty_text'|trans">
-            <twig:block name="icon"><twig:ux:icon name="lucide:folder-plus" /></twig:block>
-            <twig:block name="actions">
-                {% if may_create %}<button class="button button--primary" type="button" commandfor="project-new" command="show-modal"><twig:ux:icon name="lucide:plus" />{{ 'project.new'|trans }}</button>{% endif %}
-                {% if github_oauth %}<a class="button" href="{{ path('github_repositories') }}">{{ include('_brand_logo.html.twig', {brand: 'github'}) }}{{ 'palette.github'|trans }}</a>{% endif %}
-            </twig:block>
-            <details class="empty-state__more">
-                <summary>{{ 'common.command_line'|trans }}</summary>
-                <p>{{ 'project.index.cli_lede'|trans }}</p>
-                <pre><code>graphify extract &lt;{{ 'project.index.cli_repository'|trans }}&gt; --code-only --out var/graphify/&lt;slug&gt;
-bin/console app:project:create &lt;slug&gt; "&lt;{{ 'project.index.cli_name'|trans }}&gt;" &lt;{{ 'project.index.cli_repository'|trans }}&gt;
-bin/console app:ingest:code &lt;slug&gt; var/graphify/&lt;slug&gt;/graphify-out/graph.json --no-debug</code></pre>
-            </details>
-        </twig:EmptyState>
-    {% else %}
-        <div class="table-wrap table-wrap--framed project-table">
-            <table class="data-table">
+    {% if rows is not empty %}
+        <div class="table-wrap">
+            <table class="table">
                 <thead>
                     <tr>
                         <th scope="col">{{ 'project.index.col.name'|trans }}</th>
-                        <th scope="col">{{ 'project.index.col.status'|trans }}</th>
-                        <th scope="col">{{ 'project.index.col.content'|trans }}</th>
-                        <th scope="col">{{ 'project.index.col.code'|trans }}</th>
-                        <th scope="col">{{ 'project.index.col.rules'|trans }}</th>
-                        <th scope="col" class="project-table__action"><span class="visually-hidden">{{ 'project.index.col.action'|trans }}</span></th>
+                        <th scope="col">{{ 'form.project.repository'|trans }}</th>
+                        <th scope="col" class="num">{{ 'nav.memories'|trans }}</th>
+                        <th scope="col" class="num">{{ 'nav.to_review'|trans }}</th>
+                        <th scope="col">{{ 'memory.index.updated'|trans }}</th>
+                        <th scope="col" class="actions"><span class="visually-hidden">{{ 'common.actions'|trans }}</span></th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for project in projects %}
-                        {% set k = project.knowledge %}
-                        {% set validated = k.rules - k.rules_to_review %}
-                        <tr class="project-row">
-                            <td>
-                                <a class="project-row__name" href="{{ path('project_show', {slug: project.slug}) }}">
-                                    <span class="project-avatar" data-hue="{{ project.id % 8 }}" aria-hidden="true">{{ project.name|slice(0, 2)|upper }}</span>
-                                    <span class="project-row__title"><span>{{ project.name }}</span><span class="row__sub">{{ project.slug }}</span></span>
-                                </a>
-                            </td>
-                            <td data-label="{{ 'project.index.col.status'|trans }}">
-                                {% if archived %}
-                                    <span class="pill">{{ 'project.index.status.archived'|trans }}</span>
-                                {% elseif project.pending > 0 %}
-                                    <a class="pill pill--warning" href="{{ path('proposal_index', {project: project.slug}) }}">{{ 'nav.count_to_review'|trans({count: project.pending}) }}</a>
-                                {% elseif project.files == 0 and k.documents == 0 and k.memories == 0 %}
-                                    <span class="pill">{{ 'project.index.status.empty'|trans }}</span>
-                                {% else %}
-                                    <span class="pill pill--success">{{ 'project.index.status.ready'|trans }}</span>
-                                {% endif %}
-                            </td>
-                            <td data-label="{{ 'project.index.col.content'|trans }}">
-                                <span class="project-row__stack">
-                                    <a href="{{ path('memory_index', {project: project.slug}) }}">{{ 'project.index.memories'|trans({count: k.memories}) }}</a>
-                                    <span class="row__sub">{{ 'project.index.documents'|trans({count: k.documents}) }} · {{ 'project.index.rules'|trans({count: k.rules}) }}</span>
-                                </span>
-                            </td>
-                            <td data-label="{{ 'project.index.col.code'|trans }}">
-                                <span class="project-row__stack">
-                                    <a href="{{ path('project_code', {slug: project.slug}) }}">{{ 'project.index.files'|trans({count: project.files}) }}</a>
-                                    <span class="row__sub">{{ 'project.index.symbols'|trans({count: project.symbols}) }}{% if project.ref %} · <span class="mono">{{ project.ref|slice(0, 7) }}</span>{% endif %}</span>
-                                </span>
-                            </td>
-                            <td data-label="{{ 'project.index.col.rules'|trans }}">
-                                {% if k.rules == 0 %}
-                                    <span class="row__sub">{{ 'project.index.no_rule'|trans }}</span>
-                                {% else %}
-                                    {% set percent = (validated / k.rules * 100)|round %}
-                                    <a class="progress{{ percent == 100 ? ' progress--done' }}" href="{{ path('rule_index', {slug: project.slug}) }}" title="{{ 'project.index.validated'|trans({validated: validated, total: k.rules}) }}">
-                                        <span class="progress__track"><span class="progress__fill" style="width: {{ max(percent, 2) }}%"></span></span>
-                                        {% if percent == 100 %}<span class="progress__done">{{ ux_icon('lucide:check') }}</span>{% else %}<span class="progress__value num">{{ percent }} %</span>{% endif %}
-                                    </a>
-                                {% endif %}
-                            </td>
-                            <td class="project-table__action">
+                    {% for row in rows %}
+                        {% set item = row.project %}
+                        <tr>
+                            <th scope="row"><a class="table__name" href="{{ path('project_show', {slug: item.slug}) }}">{{ item.name }}{% if item.name != item.slug %}<small>{{ item.slug }}</small>{% endif %}</a></th>
+                            <td data-label="{{ 'form.project.repository'|trans }}">{% if item.repository %}<code>{{ item.repository }}</code>{% else %}<span class="muted">-</span>{% endif %}</td>
+                            <td data-label="{{ 'nav.memories'|trans }}" class="num">{{ row.memories|format_number }}</td>
+                            <td data-label="{{ 'nav.to_review'|trans }}" class="num">{% if row.pending > 0 %}<a href="{{ path('proposal_index', {project: item.slug}) }}"><span class="nav-item__count nav-item__count--alert">{{ row.pending }}</span></a>{% else %}<span class="muted">0</span>{% endif %}</td>
+                            <td data-label="{{ 'memory.index.updated'|trans }}" class="nowrap">{{ row.updated_at ? row.updated_at|format_date('medium') : '-' }}</td>
+                            <td class="actions">
                                 <div class="menu menu--end" data-controller="menu">
-                                    <button class="button button--ghost menu__kebab" type="button" aria-label="{{ 'project.index.actions_for'|trans({name: project.name}) }}" aria-expanded="false" commandfor="project-actions-{{ project.id }}" command="toggle-popover" data-menu-target="trigger">
-                                        <twig:ux:icon name="lucide:ellipsis" />
-                                    </button>
-                                    <div class="menu__panel" id="project-actions-{{ project.id }}" popover data-menu-target="panel" data-action="beforetoggle->menu#place toggle->menu#sync">
-                                        <a class="menu__item" href="{{ path('dashboard', {project: project.slug}) }}">{{ 'nav.dashboard'|trans }}</a>
-                                        <a class="menu__item" href="{{ path('project_show', {slug: project.slug}) }}">{{ 'nav.documents'|trans }}</a>
-                                        <a class="menu__item" href="{{ path('rule_index', {slug: project.slug}) }}">{{ 'nav.rules'|trans }}</a>
-                                        <a class="menu__item" href="{{ path('memory_index', {project: project.slug}) }}">{{ 'nav.memories'|trans }}</a>
-                                        <a class="menu__item" href="{{ path('memory_graph', {project: project.slug}) }}">{{ 'nav.memory_graph'|trans }}</a>
-                                        <a class="menu__item" href="{{ path('project_code', {slug: project.slug}) }}">{{ 'nav.code'|trans }}</a>
-                                        <a class="menu__item" href="{{ path('project_chat', {slug: project.slug}) }}">{{ 'nav.assistant'|trans }}</a>
-                                        <a class="menu__item" href="{{ path('agent_asset_index', {slug: project.slug}) }}">{{ 'nav.agent_assets'|trans }}</a>
-                                        <a class="menu__item" href="{{ path('garden_show', {slug: project.slug}) }}">{{ 'nav.garden'|trans }}</a>
-                                        <a class="menu__item" href="{{ path('proposal_index', {project: project.slug}) }}">{{ 'nav.to_review'|trans }}{% if project.pending > 0 %} ({{ project.pending }}){% endif %}</a>
-                                        <hr class="menu__rule">
-                                        <a class="menu__item" href="{{ path('project_settings', {slug: project.slug}) }}"><twig:ux:icon name="lucide:settings" />{{ 'nav.settings'|trans }}</a>
-                                        <form method="post" action="{{ path(archived ? 'project_restore' : 'project_archive', {slug: project.slug}) }}">
-                                            <input type="hidden" name="_token" value="{{ csrf_token('project-' ~ project.id) }}">
+                                    <button class="icon-button" type="button" aria-label="{{ 'project.index.actions_for'|trans({name: item.name}) }}" aria-expanded="false" commandfor="project-actions-{{ item.id }}" command="toggle-popover" data-menu-target="trigger"><twig:ux:icon name="lucide:ellipsis" /></button>
+                                    <div class="menu__panel" id="project-actions-{{ item.id }}" popover data-menu-target="panel" data-action="beforetoggle->menu#place toggle->menu#sync">
+                                        <a class="menu__item" href="{{ path('dashboard', {project: item.slug}) }}"><twig:ux:icon name="lucide:layout-dashboard" />{{ 'nav.dashboard'|trans }}</a>
+                                        <a class="menu__item" href="{{ path('project_settings', {slug: item.slug}) }}"><twig:ux:icon name="lucide:sliders-horizontal" />{{ 'nav.project_settings'|trans }}</a>
+                                        <form method="post" action="{{ path(archived ? 'project_restore' : 'project_archive', {slug: item.slug}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('project-' ~ item.id) }}">
                                             {% if archived %}
                                                 <button class="menu__item" type="submit"><twig:ux:icon name="lucide:archive-restore" />{{ 'project.restore'|trans }}</button>
                                             {% else %}
-                                                <button class="menu__item" type="submit" data-confirm="{{ 'project.archive_confirm'|trans({name: project.name}) }}" data-confirm-label="{{ 'project.archive'|trans }}"><twig:ux:icon name="lucide:archive" />{{ 'project.archive'|trans }}</button>
+                                                <button class="menu__item" type="submit" data-confirm="{{ 'project.archive_confirm'|trans({name: item.name}) }}" data-confirm-label="{{ 'project.archive'|trans }}"><twig:ux:icon name="lucide:archive" />{{ 'project.archive'|trans }}</button>
                                             {% endif %}
                                         </form>
-                                        <a class="menu__item menu__item--danger" href="{{ path('project_settings', {slug: project.slug}) }}#danger"><twig:ux:icon name="lucide:trash-2" />{{ 'common.delete'|trans }}</a>
                                     </div>
                                 </div>
                             </td>
@@ -147,5 +76,14 @@ bin/console app:ingest:code &lt;slug&gt; var/graphify/&lt;slug&gt;/graphify-out/
                 </tbody>
             </table>
         </div>
+    {% elseif q %}
+        <p class="empty-line">{{ 'project.index.no_match'|trans({query: q}) }}</p>
+    {% elseif archived %}
+        <p class="empty-line">{{ 'project.index.empty_archived'|trans }}</p>
+    {% else %}
+        <twig:EmptyState title="{{ 'project.index.empty'|trans }}" text="{{ 'project.index.empty_text'|trans }}">
+            <a class="button button--primary" href="{{ path('wiki') }}#plugin">{{ 'memory.index.connect_agent'|trans }}</a>
+            {% if may_create %}<button class="button" type="button" commandfor="project-new" command="show-modal">{{ 'project.new'|trans }}</button>{% endif %}
+        </twig:EmptyState>
     {% endif %}
 {% endblock %}

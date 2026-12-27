@@ -7,6 +7,7 @@ use App\Entity\Proposal;
 use App\Enum\ProposalKind;
 use App\Enum\ProposalStatus;
 use App\Proposal\ProposalApplier;
+use App\Security\ProjectScope;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Persistence\ManagerRegistry;
@@ -16,8 +17,10 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 final class ProposalRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly ProjectScope $projectScope,
+    ) {
         parent::__construct($registry, Proposal::class);
     }
 
@@ -30,13 +33,10 @@ final class ProposalRepository extends ServiceEntityRepository
         foreach (ProposalKind::cases() as $case) {
             $counts[$case->value] = 0;
         }
-        $sql = 'SELECT kind, COUNT(*) FROM proposal WHERE status = :pending AND (CAST(:project AS int) IS NULL OR project_id = :project)';
-        $params = ['pending' => ProposalStatus::Pending->value, 'project' => $project?->getId()];
-        $types = [];
-        $sql .= ' GROUP BY kind';
+        $ids = $this->projectIds($project);
+        $sql = 'SELECT kind, COUNT(*) FROM proposal WHERE status = :pending'.(null === $ids ? '' : ' AND project_id IN (:projects)').' GROUP BY kind';
 
-        $rows = $this->getEntityManager()->getConnection()->fetchAllKeyValue($sql, $params, $types);
-        foreach ($rows as $rowKind => $count) {
+        foreach ($this->getEntityManager()->getConnection()->fetchAllKeyValue($sql, ['pending' => ProposalStatus::Pending->value] + (null === $ids ? [] : ['projects' => $ids]), null === $ids ? [] : ['projects' => ArrayParameterType::INTEGER]) as $rowKind => $count) {
             $counts[(string) $rowKind] = (int) $count;
         }
 
@@ -56,8 +56,8 @@ final class ProposalRepository extends ServiceEntityRepository
             ->setMaxResults($limit)
             ->setFirstResult($offset);
 
-        if (null !== $project) {
-            $qb->andWhere('p.project = :project')->setParameter('project', $project);
+        if (null !== $ids = $this->projectIds($project)) {
+            $qb->andWhere('IDENTITY(p.project) IN (:projects)')->setParameter('projects', $ids);
         }
         if (null !== $kind) {
             $qb->andWhere('p.kind = :kind')->setParameter('kind', $kind);
@@ -76,8 +76,8 @@ final class ProposalRepository extends ServiceEntityRepository
             ->where('p.status = :status')
             ->setParameter('status', ProposalStatus::Pending);
 
-        if (null !== $project) {
-            $qb->andWhere('p.project = :project')->setParameter('project', $project);
+        if (null !== $ids = $this->projectIds($project)) {
+            $qb->andWhere('IDENTITY(p.project) IN (:projects)')->setParameter('projects', $ids);
         }
         if (null !== $kind) {
             $qb->andWhere('p.kind = :kind')->setParameter('kind', $kind);
@@ -133,20 +133,30 @@ final class ProposalRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return array{string, array<string, mixed>, array<string, mixed>}
+     * @return array{string, array<string, mixed>, array<string, ArrayParameterType>}
      */
     private function autoApplicableSql(string $select, ?Project $project): array
     {
-        $sql = $select." FROM proposal WHERE status = :pending AND kind = :kind AND jsonb_typeof(payload->'score') = 'number' AND (payload->>'score')::double precision >= :threshold AND (payload->>'score')::double precision <= :max_score AND (CAST(:project AS int) IS NULL OR project_id = :project)";
+        $ids = $this->projectIds($project);
+        $sql = $select." FROM proposal WHERE status = :pending AND kind = :kind AND (COALESCE(payload->>'reconciliation', 'new') IN (:without_conflict) OR (jsonb_typeof(payload->'score') = 'number' AND (payload->>'score')::double precision BETWEEN :threshold AND :max_score))".(null === $ids ? '' : ' AND project_id IN (:projects)');
         $params = [
             'pending' => ProposalStatus::Pending->value,
             'kind' => ProposalKind::Learning->value,
             'threshold' => ProposalApplier::AUTO_APPLY_SCORE_THRESHOLD,
             'max_score' => ProposalApplier::AUTO_APPLY_SCORE_MAX,
-            'project' => $project?->getId(),
-        ];
-        $types = [];
+            'without_conflict' => ProposalApplier::WITHOUT_CONFLICT,
+        ] + (null === $ids ? [] : ['projects' => $ids]);
 
-        return [$sql, $params, $types];
+        return [$sql, $params, ['without_conflict' => ArrayParameterType::STRING] + (null === $ids ? [] : ['projects' => ArrayParameterType::INTEGER])];
+    }
+
+    /**
+     * @return list<int>|null the project asked for, else those the caller is limited to; null for every project
+     */
+    private function projectIds(?Project $project): ?array
+    {
+        $projects = null === $project ? $this->projectScope->reachable() : [$project];
+
+        return null === $projects ? null : [0, ...array_map(static fn (Project $reached): int => (int) $reached->getId(), $projects)];
     }
 }

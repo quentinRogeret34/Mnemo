@@ -3,11 +3,11 @@
 namespace App\Tests\Security;
 
 use App\Entity\ApiKey;
-use App\Entity\Node;
+use App\Entity\Memory;
 use App\Entity\Project;
 use App\Entity\User;
 use App\Entity\UserGroup;
-use App\Enum\NodeType;
+use App\Enum\MemoryVisibility;
 use App\Enum\UserStatus;
 use App\Security\OAuth\OAuthClient;
 use Doctrine\ORM\EntityManagerInterface;
@@ -30,7 +30,7 @@ final class AccountsTest extends WebTestCase
         $this->client = self::createClient();
         $this->client->disableReboot();
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $this->entityManager->getConnection()->executeStatement('TRUNCATE project, node, edge, folder, api_key, app_user, user_group RESTART IDENTITY CASCADE');
+        $this->entityManager->getConnection()->executeStatement('TRUNCATE project, memory, api_key, app_user, user_group RESTART IDENTITY CASCADE');
         $this->demo = new Project('demo', 'Demo project', '/repos/demo');
         $this->other = new Project('other', 'Other project', '/repos/other');
         $this->entityManager->persist($this->demo);
@@ -58,7 +58,7 @@ final class AccountsTest extends WebTestCase
         self::getContainer()->set(OAuthClient::class, new OAuthClient($http, 'client-id', 'client-secret', '', '', 'https://gitlab.com', '', ''));
 
         $crawler = $this->client->request('GET', '/login');
-        self::assertSame(['Continuer avec GitHub'], $crawler->filter('.login__provider')->each(static fn ($link): string => $link->text()));
+        self::assertSame(['Continuer avec GitHub'], $crawler->filter('a[href^="/oauth/"]')->each(static fn ($link): string => $link->text()));
 
         $this->signIn();
         $this->client->followRedirect();
@@ -81,7 +81,7 @@ final class AccountsTest extends WebTestCase
         $this->client->followRedirect();
         self::assertResponseRedirects('/pending');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.login__card', 'bob@example.com');
+        self::assertSelectorTextContains('main', 'bob@example.com');
         self::assertSame(UserStatus::Pending, $this->entityManager->getRepository(User::class)->findOneBy(['email' => 'bob@example.com'])->getStatus());
         $this->logOut();
 
@@ -116,14 +116,14 @@ final class AccountsTest extends WebTestCase
         $this->entityManager->clear();
         $this->client->loginUser($this->entityManager->find(User::class, $bob->getId()));
         $crawler = $this->client->request('GET', '/');
-        self::assertSame(['Demo projectdemo'], $crawler->filter('.content .project-row__title')->each(static fn ($title): string => $title->text()));
+        self::assertSame(['Demo projectdemo'], $crawler->filter('.content .table__name')->each(static fn ($title): string => $title->text()));
         $this->client->request('GET', '/projects/other');
         self::assertResponseStatusCodeSame(404);
         $this->client->request('GET', '/memories');
-        self::assertResponseRedirects('/memories?project=demo');
+        self::assertResponseIsSuccessful();
         $this->client->request('GET', '/memories?project=other');
         self::assertResponseStatusCodeSame(404);
-        foreach (['/connectors', '/documents', '/admin/users'] as $url) {
+        foreach (['/admin/users', '/settings/llm'] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseStatusCodeSame(403, $url);
         }
@@ -151,12 +151,12 @@ final class AccountsTest extends WebTestCase
             $this->client->submit($crawler->selectButton('Ajouter la mémoire')->form(['memory_form[text]' => $text, 'memory_form[visibility]' => $visibility]));
             self::assertResponseRedirects();
         }
-        $private = $this->entityManager->getRepository(Node::class)->findOneBy(['type' => NodeType::Memory, 'label' => 'Alice préfère les réponses courtes.']);
-        self::assertSame(['owner_id' => $alice->getId(), 'visibility' => 'private'], array_intersect_key($private->getMetadata(), ['owner_id' => 1, 'visibility' => 1]));
+        $private = $this->entityManager->getRepository(Memory::class)->findOneBy(['text' => 'Alice préfère les réponses courtes.']);
+        self::assertSame([$alice->getId(), MemoryVisibility::Personal], [$private->getOwner()?->getId(), $private->getVisibility()]);
 
         $seen = function (User $user): array {
             $this->client->loginUser($user);
-            $texts = $this->client->request('GET', '/memories?project=demo')->filter('.content .row--memory .memory-text')->each(static fn ($text): string => $text->text());
+            $texts = $this->client->request('GET', '/memories?project=demo')->filter('.content .memory-row__text')->each(static fn ($text): string => $text->text());
             sort($texts);
 
             return $texts;
@@ -168,7 +168,7 @@ final class AccountsTest extends WebTestCase
         $this->client->request('GET', '/memories/'.$private->getId());
         self::assertResponseStatusCodeSame(404);
         $this->client->request('GET', '/memories/graph/data?project=demo');
-        self::assertCount(1, array_filter(json_decode($this->client->getResponse()->getContent(), true)['nodes'], static fn (array $node): bool => 'memory' === $node['kind']));
+        self::assertCount(1, array_filter(json_decode((string) $this->client->getResponse()->getContent(), true)['nodes'], static fn (array $node): bool => 'memory' === $node['kind']));
 
         [$key, $token] = ApiKey::generate('laptop de Bob');
         $key->setOwner($this->entityManager->find(User::class, $bob->getId()));
@@ -228,7 +228,7 @@ final class AccountsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(
             ['Continuer avec GitHub', 'Continuer avec GitLab', 'Continuer avec Google'],
-            $crawler->filter('.login__provider')->each(static fn ($link): string => trim($link->text())),
+            $crawler->filter('a[href^="/oauth/"]')->each(static fn ($link): string => trim($link->text())),
         );
         self::assertSelectorExists('input[name="_username"]');
         self::assertSelectorExists('input[name="_password"]');

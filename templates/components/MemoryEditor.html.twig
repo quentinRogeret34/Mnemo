@@ -1,113 +1,80 @@
-<div{{ attributes.defaults({class: 'props-editor memory-editor'}) }}>
-    <div class="memory-editor__meta">
-        <label class="type-select">
-            <span class="visually-hidden">{{ 'form.memory.type'|trans }}</span>
-            <span class="proposal__dot proposal__dot--{{ type }}" aria-hidden="true"></span>
-            <select id="memory-type" data-model="type">
+<div{{ attributes.defaults({class: 'memory-editor'}) }}>
+    <div>
+        <label class="visually-hidden" for="memory-text">{{ 'proposal.lesson'|trans }}</label>
+        <textarea id="memory-text" class="memory-editor__text" data-model="on(input)|debounce(200)|text" rows="2" maxlength="{{ constant('App\\Entity\\Memory::MAX_LENGTH') }}"{% if error %} aria-invalid="true" aria-describedby="memory-text-error"{% endif %}>{{ text }}</textarea>
+        {% if error %}<p class="form-error" id="memory-text-error" role="alert">{{ error|trans }}</p>{% endif %}
+        <div class="memory-editor__bar">
+            <label class="visually-hidden" for="memory-type">{{ 'form.memory.type'|trans }}</label>
+            <select id="memory-type" class="select" data-model="type">
                 {% for item in this.types %}<option value="{{ item.value }}" {% if type == item.value %}selected{% endif %}>{{ item|trans }}</option>{% endfor %}
             </select>
-            {{ ux_icon('lucide:chevron-down', {class: 'icon type-select__chevron'}) }}
-        </label>
-        <span class="memory-editor__projects" role="group" aria-label="{{ 'nav.projects'|trans }}">
-            {% for project in this.projects %}
-                {% set linked = memory.projects.contains(project) %}
-                <button type="button" class="toggle-chip" aria-pressed="{{ linked ? 'true' : 'false' }}"
-                        data-action="live#action" data-live-action-param="toggleProject" data-live-project-id-param="{{ project.id }}"
-                        title="{{ (linked ? 'document.props.detach' : 'document.props.attach')|trans({name: project.name}) }}">
-                    <span class="project-dot" data-hue="{{ project.id % 8 }}" aria-hidden="true"></span>{{ project.name }}
-                </button>
-            {% else %}
-                <span class="row__sub">{{ 'document.no_project'|trans }}</span>
-            {% endfor %}
-        </span>
+            {% if this.dirty %}
+                <button type="button" class="button button--primary" data-action="live#action" data-live-action-param="save" data-loading="action(save)|addAttribute(disabled)">{{ 'common.save'|trans }}</button>
+                <button type="button" class="button" data-action="live#action" data-live-action-param="reset" data-loading="action(save)|addAttribute(disabled)">{{ 'common.cancel'|trans }}</button>
+                <span class="memory-editor__state">{{ 'memory.editor.previous_kept'|trans }}</span>
+            {% elseif saved %}
+                <span class="memory-editor__state" role="status">{{ ux_icon('lucide:check') }}{{ 'memory.editor.saved'|trans }}</span>
+            {% endif %}
+        </div>
     </div>
 
-    <label class="visually-hidden" for="memory-text">{{ 'proposal.lesson'|trans }}</label>
-    <textarea id="memory-text" class="memory-editor__text" data-model="on(input)|debounce(200)|text" rows="2" maxlength="1000"{% if error %} aria-invalid="true" aria-describedby="memory-text-error"{% endif %}>{{ text }}</textarea>
-    {% if error %}<p class="form-errors" id="memory-text-error" role="alert">{{ error|trans }}</p>{% endif %}
-    {% if this.dirty %}
-        <div class="memory-editor__save">
-            <button type="button" class="button button--primary" data-action="live#action" data-live-action-param="save" data-loading="action(save)|addAttribute(disabled)">{{ 'common.save'|trans }}</button>
-            <button type="button" class="button" data-action="live#action" data-live-action-param="reset" data-loading="action(save)|addAttribute(disabled)">{{ 'common.cancel'|trans }}</button>
-            <span class="row__sub">{{ 'memory.editor.previous_kept'|trans }}</span>
+    <section aria-labelledby="projects-title">
+        <h2 id="projects-title">{{ 'nav.projects'|trans }}</h2>
+        <div class="chips" role="group" aria-labelledby="projects-title">
+            {% for project in this.projects %}
+                {% set linked = memory.projects.contains(project) %}
+                <button type="button" class="chip" aria-pressed="{{ linked ? 'true' : 'false' }}" data-action="live#action" data-live-action-param="toggleProject" data-live-project-id-param="{{ project.id }}">{{ project.name }}</button>
+            {% else %}
+                <span class="muted">{{ 'nav.no_project'|trans }}</span>
+            {% endfor %}
         </div>
-    {% elseif saved %}
-        <p class="row__sub memory-editor__saved" role="status">{{ ux_icon('lucide:check') }}{{ 'memory.editor.saved'|trans }}</p>
-    {% endif %}
+    </section>
 
     {% if type == 'decision' %}
-        <section class="memory-section" aria-labelledby="adr-title">
-            <h2 id="adr-title" class="memory-section__title">{{ ux_icon('lucide:gavel') }}{{ 'memory.editor.adr'|trans }}</h2>
-            <div class="adr-grid">
+        <section aria-labelledby="record-title">
+            <h2 id="record-title">{{ 'memory.editor.adr'|trans }}</h2>
+            <div class="record">
                 {% for field, label in this.adrFields %}
-                    <div class="adr-grid__field">
-                        <label class="adr__label" for="adr-{{ field }}">{{ label|trans }}</label>
-                        <textarea id="adr-{{ field }}" class="adr__text" data-model="on(input)|debounce(200)|adr[{{ field }}]" rows="3" maxlength="4000">{{ adr[field] ?? '' }}</textarea>
+                    <div>
+                        <label for="adr-{{ field }}">{{ label|trans }}</label>
+                        <textarea id="adr-{{ field }}" class="textarea" data-model="on(input)|debounce(200)|adr[{{ field }}]" rows="3" maxlength="4000">{{ adr[field] ?? '' }}</textarea>
                     </div>
                 {% endfor %}
             </div>
         </section>
     {% endif %}
 
-    {% set link_icons = {code_file: 'lucide:file-code', document: 'lucide:file-text', business_rule: 'lucide:scale'} %}
-    <section class="memory-section" aria-labelledby="links-title">
-        <h2 id="links-title" class="memory-section__title">{{ ux_icon('lucide:link') }}{{ 'memory.editor.linked_to'|trans }} <span class="block__count">{{ this.links|length }}</span></h2>
-        {% if this.links is not empty %}
-            <ul class="link-cards">
-                {% for link in this.links %}
-                    <li class="link-card">
-                        <span class="event__icon event__icon--{{ link.type == 'code_file' ? 'ticket' : link.type }}" aria-hidden="true">{{ ux_icon(link_icons[link.type] ?? 'lucide:link') }}</span>
-                        {% if link.type == 'code_file' %}
-                            <a class="link-card__title mono" href="{{ path('file_show', {slug: link.project_slug, path: link.path}) }}" title="{{ link.path }}">{{ link.path|split('/')|last }}</a>
-                            <span class="link-card__sub">{{ 'nav.code'|trans }} · {{ link.project_name }}</span>
-                        {% elseif link.type == 'document' %}
-                            <a class="link-card__title" href="{{ path('document_show', {id: link.id}) }}">{{ link.label }}</a>
-                            <span class="link-card__sub">{{ 'activity.kind.document'|trans }}</span>
-                        {% else %}
-                            <a class="link-card__title" href="{{ path('rule_show', {slug: link.project_slug, code: link.code}) }}"><span class="mono">{{ link.code }}</span> {{ link.label }}</a>
-                            <span class="link-card__sub">{{ 'activity.kind.rule'|trans }} · {{ link.project_name }}</span>
-                        {% endif %}
-                        <button type="button" class="icon-button link-card__remove" aria-label="{{ 'document.props.unlink'|trans({path: link.label}) }}"
-                                data-action="live#action" data-live-action-param="unlink" data-live-edge-id-param="{{ link.edge_id }}">×</button>
+    <section aria-labelledby="files-title">
+        <h2 id="files-title">{{ 'memory.editor.files'|trans }}</h2>
+        {% if memory.files is not empty %}
+            <ul class="files">
+                {% for path in memory.files %}
+                    <li>
+                        <a href="{{ path('memory_index', {file: path}) }}"><code>{{ path }}</code></a>
+                        <button type="button" class="icon-button" aria-label="{{ 'memory.editor.remove_file'|trans({path: path}) }}" data-action="live#action" data-live-action-param="removeFile" data-live-path-param="{{ path }}">{{ ux_icon('lucide:x') }}</button>
                     </li>
                 {% endfor %}
             </ul>
+        {% else %}
+            <p class="muted">{{ 'memory.editor.no_file'|trans }}</p>
         {% endif %}
-        <span class="link-search">
-            <input class="input" type="search" data-model="debounce(150)|linkQuery" value="{{ linkQuery }}"
-                   placeholder="{{ 'memory.editor.link'|trans }}" aria-label="{{ 'memory.editor.link_label'|trans }}" autocomplete="off" spellcheck="false">
-            {% if this.linkables is not empty %}
-                <ul class="link-search__results">
-                    {% for item in this.linkables %}
-                        <li>
-                            <button type="button" class="link-search__item"
-                                    data-action="live#action" data-live-action-param="link" data-live-node-id-param="{{ item.id }}">
-                                <span>{% if item.type == 'code_file' %}<span class="mono">{{ item.path }}</span>{% elseif item.type == 'business_rule' %}<span class="mono">{{ item.code }}</span> {{ item.label }}{% else %}{{ item.label }}{% endif %}</span>
-                                <span class="row__sub">{{ item.type == 'code_file' ? 'nav.code'|trans ~ ' · ' ~ item.project_name : (item.type == 'document' ? 'activity.kind.document'|trans : 'activity.kind.rule'|trans ~ ' · ' ~ item.project_name) }}</span>
-                            </button>
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% elseif linkQuery|trim is not empty %}
-                <span class="row__sub">{{ (memory.projects is empty ? 'memory.editor.no_match_project' : 'memory.editor.no_match')|trans }}</span>
-            {% endif %}
-        </span>
+        <form class="file-add" data-action="submit->live#action:prevent" data-live-action-param="addFile">
+            <input class="input mono" type="text" data-model="norender|newFile" value="{{ newFile }}" placeholder="src/Security/Voter.php" aria-label="{{ 'memory.editor.add_file_label'|trans }}" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button class="button" type="submit">{{ 'common.add'|trans }}</button>
+        </form>
     </section>
 
-    {% set event_icons = {ADD: 'lucide:circle-plus', UPDATE: 'lucide:pencil', SUPERSEDED: 'lucide:replace', RETRACTED: 'lucide:archive'} %}
-    <section class="memory-section" aria-labelledby="history-title">
-        <h2 id="history-title" class="memory-section__title">{{ ux_icon('lucide:history') }}{{ 'memory.editor.history'|trans }} <span class="block__count">{{ this.history|length }}</span></h2>
-        <ol class="events">
+    <section aria-labelledby="history-title">
+        <h2 id="history-title">{{ 'memory.editor.history'|trans }}</h2>
+        <ol class="history">
             {% for event in this.history %}
-                <li class="event">
-                    <span class="event__icon event__icon--history-{{ event.event|lower }}" aria-hidden="true">{{ ux_icon(event_icons[event.event] ?? 'lucide:circle') }}</span>
-                    <div class="event__main">
-                        <p class="event__head"><strong>{{ (event.event|lower in ['add', 'update', 'superseded', 'retracted'] ? 'memory.editor.event.' ~ event.event|lower : event.event)|trans }}</strong></p>
-                        <p class="event__text event__text--full">{{ event.text }}</p>
-                        {% if event.previous is defined %}<p class="event__text event__text--full"><del>{{ event.previous }}</del></p>{% endif %}
-                        {% if event.replacement is defined %}<p class="event__text event__text--full">{{ 'memory.show.by'|trans }} {{ event.replacement }}</p>{% endif %}
+                <li>
+                    <div class="history__when"><strong>{{ ('memory.editor.event.' ~ event.event|lower)|trans }}</strong><time datetime="{{ event.at }}">{{ event.at|format_datetime('medium', 'short') }}</time></div>
+                    <div>
+                        <p>{{ event.text }}</p>
+                        {% if event.previous is defined %}<del>{{ event.previous }}</del>{% endif %}
+                        {% if event.replacement is defined %}<p class="muted">{{ 'memory.show.by'|trans }} {{ event.replacement }}</p>{% endif %}
                     </div>
-                    <time class="event__time num" datetime="{{ event.at }}">{{ event.at|format_datetime('medium', 'short') }}</time>
                 </li>
             {% endfor %}
         </ol>

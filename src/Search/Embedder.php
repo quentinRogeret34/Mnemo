@@ -15,7 +15,7 @@ class Embedder
 
     public function isAvailable(): bool
     {
-        return $this->settings->isConfigured($this->settings->embeddingPlatform);
+        return $this->settings->isConfigured();
     }
 
     /**
@@ -24,7 +24,7 @@ class Embedder
      */
     public function model(?Project $project = null): string
     {
-        return $this->settings->embeddingPlatform.'/'.$this->settings->embeddingModel($project);
+        return $this->settings->embeddingModel($project);
     }
 
     /**
@@ -32,7 +32,7 @@ class Embedder
      */
     public function embed(string $text, ?Project $project = null): array
     {
-        $result = $this->settings->platform($this->settings->embeddingPlatform)->invoke($this->settings->embeddingModel($project), $text)->getResult();
+        $result = $this->settings->embeddingPlatform()->invoke($this->settings->embeddingModel($project), $text)->getResult();
         if (!$result instanceof VectorResult) {
             throw new \UnexpectedValueException(\sprintf('Expected vectors, got %s.', $result::class));
         }

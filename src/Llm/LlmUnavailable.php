@@ -6,13 +6,13 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 final class LlmUnavailable extends \RuntimeException
 {
-    public function __construct(public readonly string $platform)
+    public function __construct()
     {
-        parent::__construct(\sprintf('No API key for the LLM platform "%s": set it in the model settings or in .env.local.', $platform));
+        parent::__construct('No API key for the LLM: set one in the model settings (/settings/llm) or as LLM_API_KEY.');
     }
 
     public function translatable(): TranslatableMessage
     {
-        return new TranslatableMessage('llm.unavailable', ['platform' => $this->platform]);
+        return new TranslatableMessage('llm.unavailable');
     }
 }

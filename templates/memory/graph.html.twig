@@ -2,55 +2,39 @@
 
 {% block title %}{{ 'nav.memory_graph'|trans }}{{ project ? ' · ' ~ project.name }}{% endblock %}
 
-{% block crumbs %}
-    {% if project %}
-        <a href="{{ path('project_show', {slug: project.slug}) }}">{{ project.name }}</a>
-        <span class="crumbs__sep" aria-hidden="true">/</span>
-    {% endif %}
-    <a href="{{ path('memory_index', project ? {project: project.slug} : {}) }}">{{ 'nav.memories'|trans }}</a>
-    <span class="crumbs__sep" aria-hidden="true">/</span>
-    <span class="crumbs__current">{{ 'memory.graph_short'|trans }}</span>
-{% endblock %}
+{% block crumbs %}{{ include('_crumbs.html.twig', {label: 'nav.memory_graph'|trans}) }}{% endblock %}
 
 {% block body %}
-    <div class="view-head" data-tone="violet">
-        <h1><twig:ux:icon name="lucide:network" />{{ 'nav.memory_graph'|trans }}</h1>
-        <span class="view-head__meta">{{ project ? project.name : 'nav.all_projects'|trans }}</span>
-    </div>
-
+    {% set scope = project ? {project: project.slug} : {} %}
     {% set labels = {
         root: project ? project.name : 'nav.all_projects'|trans,
         overline: 'memory.graph.root'|trans,
         open: 'memory.graph.open'|trans,
-        kinds: {code_file: 'memory.graph.kinds.code_file'|trans, business_rule: 'memory.graph.kinds.business_rule'|trans, document: 'memory.graph.kinds.document'|trans, project: 'memory.graph.kinds.project'|trans, none: 'memory.graph.kinds.none'|trans},
-        hubs: {code_file: 'memory.graph.file'|trans, business_rule: 'memory.graph.rule'|trans, document: 'memory.graph.document'|trans, project: 'memory.graph.project'|trans, none: 'memory.graph.kinds.none'|trans},
+        kinds: {code_file: 'memory.graph.kinds.code_file'|trans, project: 'memory.graph.kinds.project'|trans, none: 'memory.graph.kinds.none'|trans},
+        hubs: {code_file: 'memory.graph.file'|trans, project: 'memory.graph.project'|trans, none: 'memory.graph.kinds.none'|trans},
         types: {decision: 'enum.memory_type.decision'|trans, convention: 'enum.memory_type.convention'|trans, task_learning: 'enum.memory_type.task_learning'|trans, preference: 'enum.memory_type.preference'|trans, fact: 'enum.memory_type.fact'|trans},
     } %}
-    <section class="panel memtree" data-controller="galaxy" data-galaxy-url-value="{{ path('memory_graph_data', project ? {project: project.slug} : {}) }}" data-galaxy-labels-value="{{ labels|json_encode }}" data-action="theme:change@window->galaxy#render" aria-label="{{ 'memory.graph.label'|trans }}">
-        <div class="panel__head">
-            <ul class="legend">
-                <li><span class="legend__mark legend__mark--memory"></span>{{ 'memory.graph.memory'|trans }}</li>
-                <li><span class="legend__mark legend__mark--file"></span>{{ 'memory.graph.file'|trans }}</li>
-                <li><span class="legend__mark legend__mark--rule"></span>{{ 'memory.graph.rule'|trans }}</li>
-                <li><span class="legend__mark legend__mark--document"></span>{{ 'memory.graph.document'|trans }}</li>
-                <li><span class="legend__mark legend__mark--project"></span>{{ 'memory.graph.project'|trans }}</li>
-            </ul>
-            <span class="row__sub num" data-galaxy-target="count"></span>
+    <div class="page-head">
+        <h1>{{ 'nav.memory_graph'|trans }}</h1>
+    </div>
+    <section class="galaxy" data-controller="galaxy" data-galaxy-url-value="{{ path('memory_graph_data', scope) }}" data-galaxy-labels-value="{{ labels|json_encode }}" data-action="theme:change@window->galaxy#render" aria-label="{{ 'memory.graph.label'|trans }}">
+        <div class="galaxy__head">
+            <p>{{ 'memory.graph.hint'|trans }}</p>
+            <span class="num" data-galaxy-target="count"></span>
         </div>
-        <div class="memtree__canvas">
-            <div class="memtree__grid" data-galaxy-target="canvas"></div>
-            <p class="memtree__empty" data-galaxy-target="empty" hidden>{{ 'memory.graph.empty'|trans }}</p>
-            <div class="memtree__bar" role="toolbar" aria-label="{{ 'memory.graph.toolbar'|trans }}">
-                <button class="memtree__tool" type="button" data-action="galaxy#zoomIn" title="{{ 'memory.graph.zoom_in'|trans }}" aria-label="{{ 'memory.graph.zoom_in'|trans }}">{{ ux_icon('lucide:plus') }}</button>
-                <span class="memtree__zoom num" data-galaxy-target="zoom" aria-live="polite">100 %</span>
-                <button class="memtree__tool" type="button" data-action="galaxy#zoomOut" title="{{ 'memory.graph.zoom_out'|trans }}" aria-label="{{ 'memory.graph.zoom_out'|trans }}">{{ ux_icon('lucide:minus') }}</button>
-                <span class="memtree__sep" aria-hidden="true"></span>
-                <button class="memtree__tool" type="button" data-action="galaxy#fit" title="{{ 'memory.graph.fit'|trans }}" aria-label="{{ 'memory.graph.fit'|trans }}">{{ ux_icon('lucide:scan') }}</button>
-                <button class="memtree__tool" type="button" data-action="galaxy#expand" title="{{ 'memory.graph.expand'|trans }}" aria-label="{{ 'memory.graph.expand'|trans }}">{{ ux_icon('lucide:unfold-vertical') }}</button>
-                <button class="memtree__tool" type="button" data-action="galaxy#collapse" title="{{ 'memory.graph.collapse'|trans }}" aria-label="{{ 'memory.graph.collapse'|trans }}">{{ ux_icon('lucide:fold-vertical') }}</button>
+        <div class="galaxy__canvas">
+            <div class="galaxy__grid" data-galaxy-target="canvas"></div>
+            <p class="galaxy__empty" data-galaxy-target="empty" hidden>{{ 'memory.graph.empty'|trans }}</p>
+            <div class="galaxy__bar" role="toolbar" aria-label="{{ 'memory.graph.toolbar'|trans }}">
+                <button class="icon-button" type="button" data-action="galaxy#zoomIn" title="{{ 'memory.graph.zoom_in'|trans }}" aria-label="{{ 'memory.graph.zoom_in'|trans }}">{{ ux_icon('lucide:plus') }}</button>
+                <span class="galaxy__zoom" data-galaxy-target="zoom" aria-live="polite">100 %</span>
+                <button class="icon-button" type="button" data-action="galaxy#zoomOut" title="{{ 'memory.graph.zoom_out'|trans }}" aria-label="{{ 'memory.graph.zoom_out'|trans }}">{{ ux_icon('lucide:minus') }}</button>
+                <button class="icon-button" type="button" data-action="galaxy#fit" title="{{ 'memory.graph.fit'|trans }}" aria-label="{{ 'memory.graph.fit'|trans }}">{{ ux_icon('lucide:scan') }}</button>
+                <button class="icon-button" type="button" data-action="galaxy#expand" title="{{ 'memory.graph.expand'|trans }}" aria-label="{{ 'memory.graph.expand'|trans }}">{{ ux_icon('lucide:unfold-vertical') }}</button>
+                <button class="icon-button" type="button" data-action="galaxy#collapse" title="{{ 'memory.graph.collapse'|trans }}" aria-label="{{ 'memory.graph.collapse'|trans }}">{{ ux_icon('lucide:fold-vertical') }}</button>
             </div>
         </div>
-        <p class="memtree__detail" data-galaxy-target="detail" aria-live="polite">{{ 'memory.graph.hint'|trans }}</p>
+        <p class="galaxy__detail" data-galaxy-target="detail" aria-live="polite"></p>
+        <p class="muted">{{ 'memory.graph.limit'|trans({link: '<a href="' ~ path('memory_index', scope)|e('html_attr') ~ '">' ~ 'memory.graph.table'|trans|e ~ '</a>'})|raw }}</p>
     </section>
-    <p class="row__sub">{{ 'memory.graph.limit'|trans({link: '<a class="link" href="' ~ path('memory_index', project ? {project: project.slug} : {})|e('html_attr') ~ '">' ~ 'memory.graph.table'|trans|e ~ '</a>'})|raw }}</p>
 {% endblock %}

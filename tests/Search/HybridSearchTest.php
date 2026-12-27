@@ -3,37 +3,34 @@
 namespace App\Tests\Search;
 
 use App\Entity\Project;
-use App\Enum\MemoryType;
 use App\Llm\LlmSettings;
-use App\Memory\MemoryStore;
-use App\Message\IndexNode;
-use App\MessageHandler\IndexNodeHandler;
+use App\Memory\MemoryFilter;
+use App\Message\IndexMemory;
+use App\MessageHandler\IndexMemoryHandler;
 use App\Search\Embedder;
 use App\Search\HybridSearch;
-use App\Search\NodeIndexer;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Search\MemoryIndexer;
+use App\Tests\DatabaseTestTrait;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class HybridSearchTest extends KernelTestCase
 {
-    private EntityManagerInterface $entityManager;
+    use DatabaseTestTrait;
+
     private Project $project;
 
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $this->entityManager->getConnection()->executeStatement('TRUNCATE project, node, edge, folder RESTART IDENTITY CASCADE');
-        $this->project = new Project('demo', 'Demo project', '/repos/demo');
-        $this->entityManager->persist($this->project);
-        $this->entityManager->flush();
+        $this->emptyDatabase();
+        $this->project = $this->givenProject();
     }
 
     public function testWithoutEmbeddingsTheSearchStaysOnKeywords(): void
     {
-        $this->memory('Les remises sont plafonnées à 10 %.');
+        $this->givenMemory('Les remises sont plafonnées à 10 %.', $this->project);
 
-        $found = self::getContainer()->get(HybridSearch::class)->search('remises', $this->project, ['memory'], 10);
+        $found = self::getContainer()->get(HybridSearch::class)->search('remises', new MemoryFilter($this->project), 10);
         self::assertSame(HybridSearch::KEYWORD, $found['mode']);
         self::assertCount(1, $found['results']);
     }
@@ -64,32 +61,24 @@ final class HybridSearchTest extends KernelTestCase
         };
         self::getContainer()->set(Embedder::class, $embedder);
 
-        $pricing = $this->memory('Les remises sont plafonnées à 10 %.');
-        $deploy = $this->memory('Le déploiement en production passe par la CI.');
+        $pricing = $this->givenMemory('Les remises sont plafonnées à 10 %.', $this->project);
+        $deploy = $this->givenMemory('Le déploiement en production passe par la CI.', $this->project);
         $queued = array_map(static fn ($envelope): object => $envelope->getMessage(), self::getContainer()->get('messenger.transport.async')->getSent());
-        self::assertEquals([new IndexNode($pricing), new IndexNode($deploy)], $queued);
+        self::assertEquals([new IndexMemory((int) $pricing->getId()), new IndexMemory((int) $deploy->getId())], $queued);
 
-        $handler = self::getContainer()->get(IndexNodeHandler::class);
-        array_map($handler, $queued);
+        foreach ([$pricing, $deploy] as $memory) {
+            self::getContainer()->get(IndexMemoryHandler::class)(new IndexMemory((int) $memory->getId()));
+        }
         self::assertSame(2, $embedder->calls);
-        self::assertSame(['indexed' => 0, 'unchanged' => 2], self::getContainer()->get(NodeIndexer::class)->indexAll($this->project));
+        self::assertSame(['indexed' => 0, 'unchanged' => 2], self::getContainer()->get(MemoryIndexer::class)->indexAll($this->project));
         self::assertSame(2, $embedder->calls);
 
         $search = self::getContainer()->get(HybridSearch::class);
-        $found = $search->search('rabais', $this->project, ['memory', 'code_file'], 10);
+        $filter = new MemoryFilter($this->entityManager->find(Project::class, $this->project->getId()));
+        $found = $search->search('rabais', $filter, 10);
         self::assertSame(HybridSearch::HYBRID, $found['mode']);
-        self::assertSame($pricing, $found['results'][0]['id']);
-
-        self::assertSame($deploy, $search->related('Mise en production du serveur', $this->project, ['memory'], 1)[0]['id']);
-        self::assertSame([], $search->related('Mise en production du serveur', $this->project, ['memory'], 1, [$deploy, $pricing]));
-    }
-
-    private function memory(string $text): int
-    {
-        $memory = self::getContainer()->get(MemoryStore::class)->add($text, MemoryType::Convention, 'manual');
-        $memory->addProject($this->project);
-        $this->entityManager->flush();
-
-        return $memory->getId();
+        self::assertSame($pricing->getId(), $found['results'][0]['id']);
+        self::assertSame($deploy->getId(), $search->related('Mise en production du serveur', $filter, 1)[0]['id']);
+        self::assertSame([], $search->related('Mise en production du serveur', new MemoryFilter($filter->project, agent: 'codex'), 1));
     }
 }

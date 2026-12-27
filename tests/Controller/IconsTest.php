@@ -2,17 +2,19 @@
 
 namespace App\Tests\Controller;
 
-use Doctrine\ORM\EntityManagerInterface;
+use App\Tests\DatabaseTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class IconsTest extends WebTestCase
 {
+    use DatabaseTestTrait;
+
     #[DataProvider('pages')]
     public function testPageRendersLockedIcons(string $url): void
     {
         $client = self::createClient();
-        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement('TRUNCATE project, node, edge, folder RESTART IDENTITY CASCADE');
+        $this->emptyDatabase();
 
         $crawler = $client->request('GET', $url);
 
@@ -31,7 +33,6 @@ final class IconsTest extends WebTestCase
         yield ['/'];
         yield ['/dashboard'];
         yield ['/memories'];
-        yield ['/connectors'];
         yield ['/settings/keys'];
         yield ['/wiki'];
     }

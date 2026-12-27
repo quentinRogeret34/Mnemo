@@ -2,8 +2,8 @@
 
 namespace App\Search;
 
-use App\Entity\Node;
-use App\Message\IndexNode;
+use App\Entity\Memory;
+use App\Message\IndexMemory;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
 use Doctrine\ORM\Events;
@@ -11,11 +11,11 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Queues the embedding of a memory, rule or document after flush (so uncommitted/rolled-back writes never queue messages).
+ * Queues the embedding of a memory after flush (so uncommitted/rolled-back writes never queue messages).
  * The handler decides whether an embedding model is configured: reading the LLM settings here would build them on every write.
  */
-#[AsEntityListener(event: Events::postPersist, entity: Node::class)]
-#[AsEntityListener(event: Events::postUpdate, entity: Node::class)]
+#[AsEntityListener(event: Events::postPersist, entity: Memory::class)]
+#[AsEntityListener(event: Events::postUpdate, entity: Memory::class)]
 #[AsDoctrineListener(event: Events::postFlush)]
 final class IndexOnWriteListener implements ResetInterface
 {
@@ -27,14 +27,14 @@ final class IndexOnWriteListener implements ResetInterface
     ) {
     }
 
-    public function postPersist(Node $node): void
+    public function postPersist(Memory $memory): void
     {
-        $this->collect($node);
+        $this->collect($memory);
     }
 
-    public function postUpdate(Node $node): void
+    public function postUpdate(Memory $memory): void
     {
-        $this->collect($node);
+        $this->collect($memory);
     }
 
     public function postFlush(): void
@@ -45,7 +45,7 @@ final class IndexOnWriteListener implements ResetInterface
         $ids = array_keys($this->pendingIds);
         $this->pendingIds = [];
         foreach ($ids as $id) {
-            $this->bus->dispatch(new IndexNode($id));
+            $this->bus->dispatch(new IndexMemory($id));
         }
     }
 
@@ -54,10 +54,10 @@ final class IndexOnWriteListener implements ResetInterface
         $this->pendingIds = [];
     }
 
-    private function collect(Node $node): void
+    private function collect(Memory $memory): void
     {
-        $id = $node->getId();
-        if (null !== $id && \in_array($node->getType(), NodeIndexer::TYPES, true)) {
+        $id = $memory->getId();
+        if (null !== $id) {
             $this->pendingIds[$id] = true;
         }
     }

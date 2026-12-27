@@ -2,258 +2,195 @@
 
 namespace App\Tests\Learn;
 
-use App\Entity\Edge;
-use App\Entity\Node;
+use App\Entity\Memory;
 use App\Entity\Project;
 use App\Entity\Proposal;
-use App\Enum\Confidence;
-use App\Enum\EdgeOrigin;
-use App\Enum\MemoryType;
-use App\Enum\NodeType;
+use App\Entity\User;
+use App\Enum\MemoryStatus;
+use App\Enum\MemoryVisibility;
 use App\Enum\ProposalStatus;
-use App\Graph\KnowledgeReader;
-use App\Ingest\GraphifyImporter;
+use App\Enum\UserStatus;
 use App\Learn\Learner;
+use App\Learn\Source;
 use App\Learn\SourceKind;
-use App\Memory\MemoryStore;
 use App\Proposal\ProposalApplier;
+use App\Tests\DatabaseTestTrait;
 use App\Tests\LlmTestTrait;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 final class LearnerTest extends KernelTestCase
 {
+    use DatabaseTestTrait;
     use LlmTestTrait;
 
-    private EntityManagerInterface $entityManager;
+    private const REPORT = ['extracted' => 0, 'dropped_low_score' => 0, 'covered' => 0, 'already_proposed' => 0, 'proposed' => 0, 'auto_applied' => 0, 'private' => 0, 'truncated' => false];
+
     private Project $project;
 
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $this->entityManager->getConnection()->executeStatement('TRUNCATE project, node, edge, folder RESTART IDENTITY CASCADE');
-
-        $this->project = new Project('demo', 'Demo', '/repos/demo');
-        $this->entityManager->persist($this->project);
-        $this->entityManager->flush();
-        self::getContainer()->get(GraphifyImporter::class)->import($this->project, __DIR__.'/../Fixtures/graphify/graph-v1.json');
+        $this->emptyDatabase();
+        $this->project = $this->givenProject();
     }
 
-    public function testDropsLowScoresAndProposesNewLearningsWithoutTouchingTheGraph(): void
+    public function testStoresWhatIsNewAndDropsLowScoresWithOneCall(): void
     {
         $this->scriptLlm(fn (): array => $this->extraction([
-            $this->candidate('Le catalogue est chargé une seule fois au démarrage dans src/domain/catalog.ts.', files: ['src/domain/catalog.ts', 'src/nope.ts']),
-            $this->candidate('Il faisait beau ce jour-là.', score: 1),
+            $this->candidate('Le catalogue est chargé une seule fois au démarrage.', score: 6, files: ['./src/domain/catalog.ts']),
+            $this->candidate('Il faisait beau ce jour-là.', score: 5),
         ]));
 
-        $report = $this->learn('conversation text');
-
-        self::assertSame(['extracted' => 2, 'dropped_low_score' => 1, 'covered' => 0, 'already_proposed' => 0, 'proposed' => 1, 'auto_applied' => 0, 'truncated' => false], $report);
+        self::assertEquals(['extracted' => 2, 'dropped_low_score' => 1, 'auto_applied' => 1] + self::REPORT, $this->learn());
         self::assertCount(1, $this->llmCalls, 'No neighbour memory: reconciliation must not call the LLM.');
-        self::assertSame(0, $this->entityManager->getRepository(Node::class)->count(['type' => NodeType::Memory]));
 
-        $proposal = $this->entityManager->getRepository(Proposal::class)->findOneBy([]);
-        self::assertSame('new', $proposal->getPayload()['reconciliation']);
-        self::assertSame(7.0, $proposal->getPayload()['score']);
+        $memory = $this->entityManager->getRepository(Memory::class)->findOneBy([]);
+        self::assertSame(['Le catalogue est chargé une seule fois au démarrage.', 'learn', 'claude-code', 's1', ['src/domain/catalog.ts']], [$memory?->getText(), $memory?->getSource(), $memory?->getAgent(), $memory?->getSession(), $memory?->getFiles()]);
+        self::assertTrue($memory?->getProjects()->contains($this->project));
+        self::assertSame('cité dans la source', $memory->getMetadata()['evidence']);
     }
 
-    public function testAppliedNewLearningIsAttachedAndLinkedAsInferred(): void
+    public function testCoveredLearningIsLeftOut(): void
     {
-        $this->scriptLlm(fn (): array => $this->extraction([
-            $this->candidate('Le catalogue est chargé une seule fois au démarrage.', files: ['src/domain/catalog.ts', 'src/nope.ts']),
-        ]));
-        $this->learn('conversation text');
+        $existing = $this->givenMemory('Les remises sont plafonnées à 10 % sur tout le catalogue.', $this->project);
+        $this->scriptLlm(fn (string $system): array => $this->answer($system, [$this->candidate('Les remises du catalogue sont plafonnées à 10 %.')], [['covered', $existing]]));
 
-        $memory = self::getContainer()->get(ProposalApplier::class)->apply($this->entityManager->getRepository(Proposal::class)->findOneBy([]), ['lesson' => '  Le catalogue est chargé au démarrage.  ']);
-
-        self::assertSame('Le catalogue est chargé au démarrage.', $memory->getLabel());
-        self::assertSame('learn', $memory->getMetadata()['source']);
-        self::assertTrue($memory->getProjects()->contains($this->project));
-        $edge = $this->entityManager->getRepository(Edge::class)->findOneBy(['source' => $memory, 'relation' => 'about']);
-        self::assertSame('src/domain/catalog.ts', $edge->getTarget()->getPath());
-        self::assertSame(Confidence::Inferred, $edge->getConfidence());
-        self::assertSame(EdgeOrigin::Llm, $edge->getOrigin());
-    }
-
-    public function testCoveredLearningIsNotProposed(): void
-    {
-        $existing = $this->givenMemory('Les remises sont plafonnées à 10 % sur tout le catalogue.');
-        $this->scriptLlm(fn (string $system): array => str_contains($system, 'Tu compares')
-            ? ['verdict' => 'covered', 'target_id' => $existing->getId(), 'reason' => 'Déjà connu.']
-            : $this->extraction([$this->candidate('Les remises du catalogue sont plafonnées à 10 %.')]));
-
-        $report = $this->learn('conversation text');
-
-        self::assertSame(1, $report['covered']);
-        self::assertSame(0, $report['proposed']);
+        self::assertSame(1, $this->learn()['covered']);
+        self::assertSame(1, $this->entityManager->getRepository(Memory::class)->count([]));
         self::assertStringContainsString(\sprintf('[%d] Les remises sont plafonnées', $existing->getId()), $this->llmCalls[1]['user']);
     }
 
-    public function testSupersedingLearningArchivesTheOldMemoryWithALink(): void
+    public function testEveryCandidateIsReconciledInOneCallAndOnlyConflictsWait(): void
     {
-        $existing = $this->givenMemory('Les remises sont plafonnées à 10 % sur tout le catalogue.');
-        $this->scriptLlm(fn (string $system): array => str_contains($system, 'Tu compares')
-            ? ['verdict' => 'supersedes', 'target_id' => $existing->getId(), 'reason' => 'Le plafond change.']
-            : $this->extraction([$this->candidate('Les remises du catalogue sont plafonnées à 15 %.', type: 'decision', adr: ['context' => 'Concurrence', 'decision' => 'Plafond à 15 %', 'alternatives' => '', 'consequences' => 'Marges réduites'])]));
-        $this->learn('diff text');
+        $toUpdate = $this->givenMemory('Les remises sont plafonnées à 10 %.', $this->project);
+        $toSupersede = $this->givenMemory('Les sessions expirent après 1 heure.', $this->project);
+        $toRetract = $this->givenMemory('Le mode maintenance coupe les webhooks.', $this->project);
+        $uncertain = $this->givenMemory('Le panier expire après 30 minutes.', $this->project);
+        $this->scriptLlm(fn (string $system): array => $this->answer($system, [
+            $this->candidate('Les remises sont plafonnées à 10 % hors VIP.', score: 6),
+            $this->candidate('Les sessions expirent après 2 heures.', score: 8, type: 'decision', adr: ['context' => 'Plaintes', 'decision' => 'Deux heures']),
+            $this->candidate('Le mode maintenance ne coupe plus les webhooks.', score: 10),
+            $this->candidate('Le panier expire après une heure.', score: 7),
+        ], [['updates', $toUpdate], ['supersedes', $toSupersede], ['retracts', $toRetract], ['supersedes', $uncertain]]));
 
-        $memory = self::getContainer()->get(ProposalApplier::class)->apply($this->entityManager->getRepository(Proposal::class)->findOneBy([]));
+        self::assertEquals(['extracted' => 4, 'auto_applied' => 3, 'proposed' => 1] + self::REPORT, $this->learn());
+        self::assertCount(2, $this->llmCalls);
 
-        self::assertSame(MemoryStore::STATUS_SUPERSEDED, $existing->getMetadata()['status']);
-        self::assertSame('SUPERSEDED', end($existing->getMetadata()['history'])['event']);
-        self::assertSame(['context' => 'Concurrence', 'decision' => 'Plafond à 15 %', 'consequences' => 'Marges réduites'], $memory->getMetadata()['adr']);
-        self::assertNotNull($this->entityManager->getRepository(Edge::class)->findOneBy(['source' => $memory, 'target' => $existing, 'relation' => 'supersedes']));
+        self::assertSame('Les remises sont plafonnées à 10 % hors VIP.', $toUpdate->getText());
+        self::assertSame('Les remises sont plafonnées à 10 %.', $toUpdate->getHistory()[1]['previous'] ?? null);
+        self::assertSame(MemoryStatus::Superseded, $toSupersede->getStatus());
+        self::assertSame('Les sessions expirent après 2 heures.', $toSupersede->getSupersededBy()?->getText());
+        self::assertSame(['context' => 'Plaintes', 'decision' => 'Deux heures'], $toSupersede->getSupersededBy()->getDecisionRecord());
+        self::assertSame(MemoryStatus::Retracted, $toRetract->getStatus());
+        self::assertTrue($uncertain->isActive(), 'A conflict under the threshold waits for a human.');
 
-        $reader = self::getContainer()->get(KnowledgeReader::class);
-        self::assertSame([$memory->getId()], array_column($reader->memories($this->project), 'id'));
-        self::assertSame([$existing->getId()], array_column($reader->memories($this->project, archived: true), 'id'));
-        self::assertSame([['id' => $existing->getId(), 'text' => $existing->getLabel(), 'status' => 'superseded']], $reader->supersession($memory)['replaces']);
-        self::assertNull(self::getContainer()->get(MemoryStore::class)->findByText($existing->getLabel()));
+        $pending = $this->entityManager->getRepository(Proposal::class)->findBy(['status' => ProposalStatus::Pending]);
+        self::assertCount(1, $pending);
+        self::assertSame(['supersedes', $uncertain->getId(), 7], [$pending[0]->getPayload()['reconciliation'], $pending[0]->getPayload()['target_id'], (int) $pending[0]->getPayload()['score']]);
+        self::assertCount(3, $this->entityManager->getRepository(Proposal::class)->findBy(['status' => ProposalStatus::Applied]));
     }
 
-    public function testTargetOutsideTheNeighboursFallsBackToNew(): void
+    public function testTargetOutsideTheNeighboursIsNeverTouched(): void
     {
-        $this->givenMemory('Les remises sont plafonnées à 10 % sur tout le catalogue.');
-        $this->scriptLlm(fn (string $system): array => str_contains($system, 'Tu compares')
-            ? ['verdict' => 'updates', 'target_id' => 9999, 'reason' => 'Inventé.']
-            : $this->extraction([$this->candidate('Les remises du catalogue sont plafonnées à 10 % hors soldes.')]));
+        $this->givenMemory('Les remises sont plafonnées à 10 % sur tout le catalogue.', $this->project);
+        $elsewhere = $this->givenMemory('Les remises sont plafonnées à 50 % sur tout le catalogue.', $this->givenProject('other', 'Other', '/repos/other'));
+        $this->scriptLlm(fn (string $system): array => $this->answer($system, [$this->candidate('Les remises du catalogue sont plafonnées à 10 % hors soldes.', score: 10)], [['supersedes', $elsewhere]]));
 
-        $this->learn('conversation text');
-
-        $payload = $this->entityManager->getRepository(Proposal::class)->findOneBy([])->getPayload();
-        self::assertSame('new', $payload['reconciliation']);
-        self::assertNull($payload['target_id']);
+        self::assertSame(1, $this->learn()['auto_applied']);
+        self::assertTrue($elsewhere->isActive());
+        self::assertSame('new', $this->entityManager->getRepository(Proposal::class)->findOneBy([])?->getPayload()['reconciliation']);
     }
 
-    public function testAPendingLessonIsNotProposedTwice(): void
+    public function testAWithdrawnMemoryIsNotLearnedAgain(): void
     {
-        $this->scriptLlm(fn (): array => $this->extraction([$this->candidate('Le catalogue est chargé une seule fois au démarrage.')]));
+        $withdrawn = $this->givenMemory('Les remises sont plafonnées à 10 %.', $this->project);
+        $withdrawn->retract();
+        $this->entityManager->flush();
+        $this->scriptLlm(fn (string $system): array => $this->answer($system, [$this->candidate('Les remises sont plafonnées à 10 %.')], [['covered', $withdrawn]]));
 
-        $this->learn('first run');
-        $report = $this->learn('second run');
+        self::assertSame(1, $this->learn()['covered']);
+        self::assertSame(1, $this->entityManager->getRepository(Memory::class)->count([]));
+        self::assertFalse($withdrawn->isActive());
+    }
 
-        self::assertSame(1, $report['already_proposed']);
+    public function testAPendingConflictIsNotProposedTwice(): void
+    {
+        $existing = $this->givenMemory('Le panier expire après 30 minutes.', $this->project);
+        $this->scriptLlm(fn (string $system): array => $this->answer($system, [$this->candidate('Le panier expire après une heure.')], [['supersedes', $existing]]));
+
+        self::assertSame(1, $this->learn()['proposed']);
+        self::assertSame(1, $this->learn()['already_proposed']);
         self::assertSame(1, $this->entityManager->getRepository(Proposal::class)->count([]));
+    }
+
+    public function testAPersonalPreferenceIsPrivateToItsOwnerAndOutsideTheProject(): void
+    {
+        $candidate = $this->candidate('Répondre en français.', type: 'preference', personal: true);
+        $this->scriptLlm(fn (): array => $this->extraction([$candidate]));
+        self::assertSame(1, $this->learn()['dropped_low_score'], 'Without a user, nobody owns the preference.');
+
+        $user = new User('alice@example.com', 'Alice', 'github', 'alice');
+        $user->setStatus(UserStatus::Active);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+        self::getContainer()->get('security.untracked_token_storage')->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+
+        self::assertSame(1, $this->learn()['private']);
+        self::assertSame(1, $this->learn()['covered']);
+        $memory = $this->entityManager->getRepository(Memory::class)->findOneBy([]);
+        self::assertSame([MemoryVisibility::Personal, $user, 0], [$memory?->getVisibility(), $memory?->getOwner(), $memory?->getProjects()->count()]);
     }
 
     public function testHumanRejectionsAndEditsCalibrateFutureExtractions(): void
     {
-        $call = 0;
-        $this->scriptLlm(function () use (&$call): array {
-            ++$call;
-
-            return 1 === $call ? $this->extraction([
-                $this->candidate('Ne pas oublier de lancer phpunit.'),
-                $this->candidate('Le cache des prix dure 10 minutes.'),
-            ]) : $this->extraction([]);
-        });
+        $first = $this->givenMemory('Lancer phpunit avant de livrer.', $this->project);
+        $second = $this->givenMemory('Le cache des prix dure 5 minutes.', $this->project);
+        $this->scriptLlm(fn (string $system): array => $this->answer($system, [
+            $this->candidate('Ne pas oublier de lancer phpunit.'),
+            $this->candidate('Le cache des prix dure 10 minutes.'),
+        ], [['supersedes', $first], ['supersedes', $second]]));
+        $this->learn();
 
         $applier = self::getContainer()->get(ProposalApplier::class);
-        $this->learn('session 1');
-
         $proposals = $this->entityManager->getRepository(Proposal::class)->findBy([], ['id' => 'ASC']);
         self::assertCount(2, $proposals);
-
         $applier->reject($proposals[0], 'too_obvious');
         $applier->apply($proposals[1], ['lesson' => 'Le cache catalogue expire après 10 minutes dans PriceCache.']);
 
         self::assertSame(['rejected_reason' => 'too_obvious'], $proposals[0]->getPayload()['human_feedback']);
-        self::assertSame([
+        self::assertEquals([
             'edited' => true,
             'original_lesson' => 'Le cache des prix dure 10 minutes.',
             'applied_lesson' => 'Le cache catalogue expire après 10 minutes dans PriceCache.',
         ], $proposals[1]->getPayload()['human_feedback']);
 
-        $this->learn('session 2');
-
-        self::assertCount(2, $this->llmCalls);
-        self::assertStringContainsString('<team_calibration>', $this->llmCalls[1]['user']);
-        self::assertStringContainsString('Rejeté (too_obvious) : Ne pas oublier de lancer phpunit.', $this->llmCalls[1]['user']);
-        self::assertStringContainsString('Le cache catalogue expire après 10 minutes dans PriceCache.', $this->llmCalls[1]['user']);
-    }
-
-    public function testLearningsBetweenEightAndTenAreAutoAppliedAcrossAllReconciliations(): void
-    {
-        $toUpdate = $this->givenMemory('Les remises sont plafonnées à 10 %.');
-        $toSupersede = $this->givenMemory('Les sessions expirent après 1 heure.');
-        $toRetract = $this->givenMemory('Le mode maintenance coupe les webhooks.');
-
-        $this->scriptLlm(function (string $system, string $user) use ($toUpdate, $toSupersede, $toRetract): array {
-            if (str_contains($system, 'Tu compares')) {
-                return match (true) {
-                    str_contains($user, 'plafonnées à 10 % hors VIP') => ['verdict' => 'updates', 'target_id' => $toUpdate->getId(), 'reason' => 'Précision VIP.'],
-                    str_contains($user, 'expirent après 2 heures') => ['verdict' => 'supersedes', 'target_id' => $toSupersede->getId(), 'reason' => 'Nouvelle politique.'],
-                    str_contains($user, 'mode maintenance ne coupe plus') => ['verdict' => 'retracts', 'target_id' => $toRetract->getId(), 'reason' => 'Obsolète.'],
-                    default => ['verdict' => 'new', 'target_id' => 0, 'reason' => 'Nouveau.'],
-                };
-            }
-
-            return $this->extraction([
-                $this->candidateAxes('Sous le seuil 8 reste en attente.', 8, 8, 8, 7),
-                $this->candidateAxes('Le catalogue est chargé au démarrage.', 8, 8, 8, 8, files: ['src/domain/catalog.ts']),
-                $this->candidateAxes('Les remises sont plafonnées à 10 % hors VIP.', 9, 9, 8, 8),
-                $this->candidateAxes('Les sessions expirent après 2 heures.', 10, 10, 9, 9, type: 'decision'),
-                $this->candidateAxes('Le mode maintenance ne coupe plus les webhooks.', 10, 10, 10, 10),
-            ]);
-        });
-
-        $report = $this->learn('conversation text');
-
-        self::assertSame([
-            'extracted' => 5,
-            'dropped_low_score' => 0,
-            'covered' => 0,
-            'already_proposed' => 0,
-            'proposed' => 1,
-            'auto_applied' => 4,
-            'truncated' => false,
-        ], $report);
-
-        $proposals = $this->entityManager->getRepository(Proposal::class)->findBy([], ['id' => 'ASC']);
-        self::assertCount(5, $proposals);
-        self::assertSame(ProposalStatus::Pending, $proposals[0]->getStatus());
-        self::assertSame(7.8, $proposals[0]->getPayload()['score']);
-        self::assertArrayNotHasKey('auto_applied', $proposals[0]->getPayload());
-
-        self::assertSame(8.0, $proposals[1]->getPayload()['score']);
-        foreach (\array_slice($proposals, 1) as $autoProposal) {
-            self::assertSame(ProposalStatus::Applied, $autoProposal->getStatus());
-            self::assertTrue($autoProposal->getPayload()['auto_applied'] ?? false);
-        }
-
-        // new: created and linked to catalog.ts
-        $created = $this->entityManager->getRepository(Node::class)->findOneBy(['type' => NodeType::Memory, 'label' => 'Le catalogue est chargé au démarrage.']);
-        self::assertNotNull($created);
-        $edge = $this->entityManager->getRepository(Edge::class)->findOneBy(['source' => $created, 'relation' => 'about']);
-        self::assertSame('src/domain/catalog.ts', $edge?->getTarget()->getPath());
-
-        // updates: target updated in place
-        self::assertSame('Les remises sont plafonnées à 10 % hors VIP.', $toUpdate->getLabel());
-
-        // supersedes: old archived, new created
-        self::assertSame(MemoryStore::STATUS_SUPERSEDED, $toSupersede->getMetadata()['status']);
-        self::assertNotNull($this->entityManager->getRepository(Node::class)->findOneBy(['type' => NodeType::Memory, 'label' => 'Les sessions expirent après 2 heures.']));
-
-        // retracts: target archived
-        self::assertSame(MemoryStore::STATUS_RETRACTED, $toRetract->getMetadata()['status']);
+        $this->llmCalls = [];
+        $this->learn();
+        self::assertStringContainsString('<team_calibration>', $this->llmCalls[0]['user']);
+        self::assertStringContainsString('Rejeté (too_obvious) : Ne pas oublier de lancer phpunit.', $this->llmCalls[0]['user']);
+        self::assertStringContainsString('Le cache catalogue expire après 10 minutes dans PriceCache.', $this->llmCalls[0]['user']);
     }
 
     /**
-     * @return array{extracted: int, dropped_low_score: int, covered: int, already_proposed: int, proposed: int, auto_applied: int, truncated: bool}
+     * @return array{extracted: int, dropped_low_score: int, covered: int, already_proposed: int, proposed: int, auto_applied: int, private: int, truncated: bool}
      */
-    private function learn(string $text): array
+    private function learn(): array
     {
-        return self::getContainer()->get(Learner::class)->learn(SourceKind::Conversation, 'test', $text, $this->project);
+        return self::getContainer()->get(Learner::class)->learn(new Source(SourceKind::Conversation, 'test', 'transcript', 'claude-code', 's1'), $this->project);
     }
 
-    private function givenMemory(string $text): Node
+    /**
+     * @param list<array<string, mixed>>  $candidates
+     * @param list<array{string, Memory}> $verdicts   one per candidate
+     *
+     * @return array<string, mixed>
+     */
+    private function answer(string $system, array $candidates, array $verdicts): array
     {
-        $memory = self::getContainer()->get(MemoryStore::class)->add($text, MemoryType::Convention, 'manual');
-        $memory->addProject($this->project);
-        $this->entityManager->flush();
-
-        return $memory;
+        return str_contains($system, 'Tu compares')
+            ? ['verdicts' => array_map(static fn (int $index, array $verdict): array => ['index' => $index, 'verdict' => $verdict[0], 'target_id' => $verdict[1]->getId(), 'reason' => 'Raison.'], array_keys($verdicts), $verdicts)]
+            : $this->extraction($candidates);
     }
 
     /**
@@ -272,29 +209,18 @@ final class LearnerTest extends KernelTestCase
      *
      * @return array<string, mixed>
      */
-    private function candidate(string $lesson, int $score = 7, string $type = 'convention', array $files = [], array $adr = []): array
-    {
-        return $this->candidateAxes($lesson, $score, $score, $score, $score, $type, $files, $adr);
-    }
-
-    /**
-     * @param list<string>          $files
-     * @param array<string, string> $adr
-     *
-     * @return array<string, mixed>
-     */
-    private function candidateAxes(string $lesson, int $durability, int $reuse, int $projectFit, int $risk, string $type = 'convention', array $files = [], array $adr = []): array
+    private function candidate(string $lesson, int $score = 7, string $type = 'convention', bool $personal = false, array $files = [], array $adr = []): array
     {
         return [
             'lesson' => $lesson,
             'evidence' => 'cité dans la source',
             'type' => $type,
-            'durability' => $durability,
-            'reuse' => $reuse,
-            'project_fit' => $projectFit,
-            'risk' => $risk,
+            'personal' => $personal,
+            'durability' => $score,
+            'reuse' => $score,
+            'project_fit' => $score,
+            'risk' => $score,
             'files' => $files,
-            'rules' => [],
             'adr' => $adr + ['context' => '', 'decision' => '', 'alternatives' => '', 'consequences' => ''],
         ];
     }
