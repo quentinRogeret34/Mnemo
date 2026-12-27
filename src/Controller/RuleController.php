@@ -135,14 +135,6 @@ final class RuleController extends AbstractController
             $this->addFlash('success', new TranslatableMessage('flash.rule.shadow_answered'));
         }
 
-        $returnTo = $payload->getString('return_to');
-        if ('questions' === $returnTo) {
-            return $this->redirectToRoute('question_index');
-        }
-        if ('project_questions' === $returnTo) {
-            return $this->redirectToRoute('project_questions', ['slug' => $project->getSlug()]);
-        }
-
         return $this->redirectToRoute('rule_show', ['slug' => $project->getSlug(), 'code' => $code, '_fragment' => 'shadow-title']);
     }
 

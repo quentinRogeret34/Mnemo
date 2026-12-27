@@ -265,30 +265,6 @@ parameters:
 			path: src/Notion/NotionClient.php
 
 		-
-			message: '#^Method App\\Repository\\BriefingRepository\:\:answeredQuestionsSince\(\) should return list\<array\{rule_code\: string, rule_title\: string, question\: string, answer\: string, resolved_by\: string\|null, resolved_at\: string\}\> but returns list\<array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Repository/BriefingRepository.php
-
-		-
-			message: '#^Method App\\Repository\\BriefingRepository\:\:recentCommitsSince\(\) should return list\<array\{ref\: string, label\: string, author\: string\|null, created_at\: string\}\> but returns list\<array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Repository/BriefingRepository.php
-
-		-
-			message: '#^Method App\\Repository\\BriefingRepository\:\:rulesTouchedSince\(\) should return list\<array\{code\: string, title\: string, status\: string, statement\: string\}\> but returns list\<array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Repository/BriefingRepository.php
-
-		-
-			message: '#^Method App\\Repository\\BriefingRepository\:\:ticketsSince\(\) should return list\<array\{ref\: string, label\: string, kind\: string\|null, state\: string\|null, author\: string\|null, url\: string\|null, created_at\: string\}\> but returns list\<array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Repository/BriefingRepository.php
-
-		-
 			message: '#^Method App\\Repository\\DocumentRepository\:\:codeLinks\(\) should return list\<array\{edge_id\: int, path\: string, project_slug\: string, project_name\: string, confidence\: string, origin\: string\}\> but returns list\<array\<string, mixed\>\>\.$#'
 			identifier: return.type
 			count: 1
@@ -433,36 +409,6 @@ parameters:
 			path: src/Repository/RuleRepository.php
 
 		-
-			message: '#^Method App\\Review\\PullRequestReviewer\:\:openPullRequests\(\) should return list\<array\{number\: int, title\: string, author\: string, draft\: bool, url\: string, updated_at\: string\}\> but returns array\<array\{number\: int, title\: string, author\: string, draft\: bool, url\: string, updated_at\: string\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Review/PullRequestReviewer.php
-
-		-
-			message: '#^Method App\\Review\\PullRequestReviewer\:\:pages\(\) should return list\<array\<string, mixed\>\> but returns array\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Review/PullRequestReviewer.php
-
-		-
-			message: '#^Method App\\Review\\ReviewKnowledge\:\:linkedMemories\(\) should return list\<array\{id\: int, text\: string, type\: string, about\: list\<string\>\}\> but returns list\<non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Review/ReviewKnowledge.php
-
-		-
-			message: '#^Method App\\Review\\ReviewKnowledge\:\:projectMemories\(\) should return list\<array\{id\: int, text\: string, type\: string\}\> but returns list\<non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Review/ReviewKnowledge.php
-
-		-
-			message: '#^Method App\\Review\\ReviewKnowledge\:\:rules\(\) should return list\<array\{code\: string, title\: string, statement\: string\|null, status\: string\|null, shadow_areas\: list\<array\{gap\: string, question\: string, severity\: string\}\>, paths\: list\<string\>\}\> but returns list\<non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Review/ReviewKnowledge.php
-
-		-
 			message: '#^Parameter \#1 \$model of method Symfony\\AI\\Platform\\PlatformInterface\:\:invoke\(\) expects non\-empty\-string\|Symfony\\AI\\Platform\\Model, string given\.$#'
 			identifier: argument.type
 			count: 1
@@ -517,12 +463,6 @@ parameters:
 			path: tests/Connector/ConnectorControllerTest.php
 
 		-
-			message: '#^Parameter \#1 \$key of function openssl_pkey_export expects array\|OpenSSLAsymmetricKey\|OpenSSLCertificate\|string, OpenSSLAsymmetricKey\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Connector/ConnectorControllerTest.php
-
-		-
 			message: '#^Parameter \#1 \$value of method App\\Security\\SecretBox\:\:encrypt\(\) expects string, string\|false given\.$#'
 			identifier: argument.type
 			count: 1
@@ -563,12 +503,6 @@ parameters:
 			identifier: offsetAccess.nonOffsetAccessible
 			count: 2
 			path: tests/Controller/DocumentWorkspaceTest.php
-
-		-
-			message: '#^Method App\\Tests\\Controller\\GitHubWebhookControllerTest\:\:queued\(\) should return list\<object\> but returns array\<object\>\.$#'
-			identifier: return.type
-			count: 1
-			path: tests/Controller/GitHubWebhookControllerTest.php
 
 		-
 			message: '#^Parameter \#1 \$json of function json_decode expects string, string\|false given\.$#'
@@ -683,24 +617,6 @@ parameters:
 			identifier: argument.type
 			count: 3
 			path: tests/Mcp/McpServerTest.php
-
-		-
-			message: '#^Parameter \#1 \$haystack of function str_contains expects string, string\|false\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Review/PullRequestReviewerTest.php
-
-		-
-			message: '#^Parameter \#1 \$key of function openssl_pkey_export expects array\|OpenSSLAsymmetricKey\|OpenSSLCertificate\|string, OpenSSLAsymmetricKey\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Review/PullRequestReviewerTest.php
-
-		-
-			message: '#^Property App\\Tests\\Review\\PullRequestReviewerTest\:\:\$writes \(list\<array\{string, string, array\<string, mixed\>\}\>\) does not accept non\-empty\-list\<array\{string, string\|false\|null, mixed\}\>\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: tests/Review/PullRequestReviewerTest.php
 
 		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(object\)\: mixed\)\|null, App\\MessageHandler\\IndexNodeHandler given\.$#'

@@ -13,18 +13,14 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Dispatches outbound Slack, Discord, Microsoft Teams or generic JSON webhook notifications
- * for high-signal events (blocking business questions, PR rule contradictions, business briefings).
+ * for high-signal events (blocking business questions).
  */
 final class WorkspaceNotifier
 {
     public const EVENT_SHADOW_BLOCKER = 'shadow_blocker';
-    public const EVENT_PR_CONTRADICTION = 'pr_contradiction';
-    public const EVENT_BRIEFING = 'briefing';
 
     public const EVENTS = [
         self::EVENT_SHADOW_BLOCKER,
-        self::EVENT_PR_CONTRADICTION,
-        self::EVENT_BRIEFING,
     ];
 
     public function __construct(
@@ -60,29 +56,6 @@ final class WorkspaceNotifier
         );
     }
 
-    /**
-     * @param list<array{source: string, path: string, line: int|null, remark: string, severity: string}> $remarks
-     */
-    public function notifyPullRequestRemarks(Project $project, int $number, string $prTitle, ?string $prUrl, array $remarks): bool
-    {
-        if ([] === $remarks || !$project->notifiesOn(self::EVENT_PR_CONTRADICTION)) {
-            return false;
-        }
-
-        $lines = array_map(
-            static fn (array $remark): string => \sprintf('• [%s] %s (%s) : %s', $remark['severity'], $remark['path'], $remark['source'], mb_strimwidth($remark['remark'], 0, 180, '…')),
-            \array_slice($remarks, 0, 5),
-        );
-
-        return $this->send(
-            $project,
-            self::EVENT_PR_CONTRADICTION,
-            \sprintf('[%s] PR #%d : %d contradiction(s) détectée(s) — %s', $project->getName(), $number, \count($remarks), $prTitle),
-            implode("\n", $lines),
-            $prUrl,
-        );
-    }
-
     public function test(Project $project): void
     {
         if (!$project->hasWebhook()) {
@@ -93,8 +66,8 @@ final class WorkspaceNotifier
             $project,
             'test',
             \sprintf('[%s] Test de connexion Mnemo', $project->getName()),
-            'Ce projet enverra ici les alertes métier, contradictions de PR et briefings partagés.',
-            $this->safeUrl('project_briefing', ['slug' => $project->getSlug()]),
+            'Ce projet enverra ici les questions métier bloquantes.',
+            $this->safeUrl('project_show', ['slug' => $project->getSlug()]),
             throwOnError: true,
         );
     }
@@ -105,7 +78,7 @@ final class WorkspaceNotifier
         if (null === $encrypted || '' === $encrypted) {
             return false;
         }
-        if (!\in_array($event, ['test', self::EVENT_BRIEFING], true) && !$project->notifiesOn($event)) {
+        if ('test' !== $event && !$project->notifiesOn($event)) {
             return false;
         }
 

@@ -13,7 +13,6 @@
         <h1><twig:ux:icon name="lucide:clipboard-check" />{{ 'nav.rules'|trans }}</h1>
         <span class="view-head__meta">{{ rules.total }}</span>
         <div class="view-head__actions">
-            <a class="button" href="{{ path('project_questions', {slug: project.slug}) }}"><twig:ux:icon name="lucide:triangle-alert" />{{ 'nav.questions'|trans }}</a>
             <button class="button button--primary" type="button" commandfor="rule-new" command="show-modal"><twig:ux:icon name="lucide:plus" />{{ 'rule.index.new'|trans }}</button>
         </div>
     </div>

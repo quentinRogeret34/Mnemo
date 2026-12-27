@@ -8,10 +8,8 @@ use App\Entity\Node;
 use App\Entity\Project;
 use App\Enum\Confidence;
 use App\Enum\EdgeOrigin;
-use App\Enum\MemoryType;
 use App\Enum\NodeType;
 use App\Graph\KnowledgeReader;
-use App\Rule\ShadowAreaDetector;
 use App\Tests\LlmTestTrait;
 use App\Twig\Components\RuleEditor;
 use Doctrine\ORM\EntityManagerInterface;
@@ -73,53 +71,6 @@ final class ShadowAreaDetectorTest extends WebTestCase
         self::assertSame(1, self::getContainer()->get(KnowledgeReader::class)->rules($this->project)[0]['shadow_areas']);
         $crawler = $this->client->request('GET', '/projects/demo/rules');
         self::assertStringContainsString('1 zone d\'ombre', $crawler->filter('.row__meta')->text());
-    }
-
-    public function testBusinessQuestionsInboxCapturesAnswerAsDecisionAndEnrichesStatement(): void
-    {
-        $this->scriptLlm(static fn (): array => ['areas' => [
-            ['category' => 'ambiguous_term', 'gap' => '« client fidèle » non défini.', 'question' => 'Combien de commandes pour être fidèle ?', 'severity' => 'major'],
-            ['category' => 'missing_edge_case', 'gap' => 'Seuil exact de 10 %.', 'question' => 'Une remise de 10 % pile passe-t-elle ?', 'severity' => 'blocker'],
-        ]]);
-
-        self::getContainer()->get(ShadowAreaDetector::class)->analyze($this->rule);
-
-        $crawler = $this->client->request('GET', '/questions?severity=blocker');
-        self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('.shadow-area'));
-        self::assertSelectorTextContains('.shadow-area__question', 'Une remise de 10 % pile passe-t-elle ?');
-
-        $form = $crawler->filter('.shadow-area')->first()->selectButton('Enregistrer la réponse')->form();
-        $form['answer'] = 'Oui, 10 % inclus est autorisé ; au-delà une approbation manager est requise.';
-        $form['save_decision']->tick();
-        $form['append_statement']->tick();
-        $this->client->submit($form);
-        self::assertResponseRedirects('/questions');
-        $crawler = $this->client->followRedirect();
-
-        self::assertSelectorTextContains('.flash', 'décision #');
-        self::assertCount(1, $crawler->filter('.shadow-area'));
-
-        $this->entityManager->clear();
-        $reloadedRule = $this->entityManager->find(Node::class, $this->rule->getId());
-        self::assertNotNull($reloadedRule);
-        self::assertStringContainsString('Oui, 10 % inclus est autorisé', (string) ($reloadedRule->getMetadata()['statement'] ?? ''));
-        self::assertCount(1, $reloadedRule->getMetadata()['resolved_shadow_areas'] ?? []);
-        self::assertSame('Oui, 10 % inclus est autorisé ; au-delà une approbation manager est requise.', $reloadedRule->getMetadata()['resolved_shadow_areas'][0]['answer']);
-
-        $memories = self::getContainer()->get(KnowledgeReader::class)->memoriesAbout($reloadedRule->getId());
-        self::assertCount(1, $memories);
-        self::assertSame(MemoryType::Decision->value, $memories[0]['type']);
-        self::assertStringContainsString('RG-042', $memories[0]['text']);
-
-        $this->client->request('GET', '/projects/demo/rules/RG-042');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.shadow-resolved', '1 réponse métier archivée');
-        self::assertSelectorTextContains('.shadow-resolved__answer', 'Oui, 10 % inclus est autorisé');
-
-        $this->client->request('GET', '/projects/demo/questions');
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.shadow-area__question', 'Combien de commandes pour être fidèle ?');
     }
 
     public function testCreateRuleAndEditViaRuleEditor(): void

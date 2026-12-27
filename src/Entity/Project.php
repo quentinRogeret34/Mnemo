@@ -57,8 +57,8 @@ class Project
     /**
      * @var list<string>
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '["shadow_blocker","pr_contradiction"]'])]
-    private array $webhookEvents = ['shadow_blocker', 'pr_contradiction'];
+    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '["shadow_blocker"]'])]
+    private array $webhookEvents = ['shadow_blocker'];
 
     public function __construct(
         #[ORM\Column(length: 100, unique: true)]

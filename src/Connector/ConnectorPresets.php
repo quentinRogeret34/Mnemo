@@ -33,7 +33,7 @@ final class ConnectorPresets
             'credentials' => [],
             'mode' => ConnectorMode::GitHub,
             'tool' => null,
-            'arguments' => ['repository' => 'owner/repo', 'code_graph' => true, 'learn_reviews' => false, 'review' => false],
+            'arguments' => ['repository' => 'owner/repo', 'code_graph' => true, 'learn_reviews' => false],
             'notes' => [
                 'Choisissez vos dépôts directement après la connexion OAuth GitHub, sans créer de jeton à la main.',
                 '« code_graph: true » clone le dépôt sur le serveur, calcule son graphe avec graphify sans LLM et importe README, docs/ et conventions d\'agents.',

@@ -158,9 +158,8 @@
                                 </li>
                             </ul>
                             <div class="panel__foot">
-                                <a class="link" href="{{ project ? path('project_alignment', {slug: project.slug}) : path('alignment_index') }}">{{ 'dashboard.business.see_alignment'|trans }}</a>
                                 {% if project %}
-                                    · <a class="link" href="{{ path('rule_index', {slug: project.slug}) }}">{{ 'dashboard.business.see_rules'|trans }}</a>
+                                    <a class="link" href="{{ path('rule_index', {slug: project.slug}) }}">{{ 'dashboard.business.see_rules'|trans }}</a>
                                 {% endif %}
                             </div>
                         {% endif %}
@@ -192,9 +191,6 @@
                                 {% endfor %}
                             </ul>
                         {% endif %}
-                        <div class="panel__foot">
-                            <a class="link" href="{{ project ? path('project_questions', {slug: project.slug}) : path('question_index') }}">{{ 'dashboard.business.see_questions'|trans }}</a>
-                        </div>
                     </section>
                 {% endif %}
 

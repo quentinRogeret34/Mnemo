@@ -31,9 +31,6 @@ parameters:
             identifier: staticMethod.impossibleType
             path: tests/Connector/ConnectorControllerTest.php
         -
-            identifier: offsetAccess.notFound
-            path: tests/Review/PullRequestReviewerTest.php
-        -
             identifier: identical.alwaysTrue
             path: tests/Forge/ForgeImporterTest.php
         -

@@ -105,8 +105,6 @@ final class ProjectType extends AbstractType
                     'required' => false,
                     'choices' => [
                         'form.project.webhook_event.shadow_blocker' => WorkspaceNotifier::EVENT_SHADOW_BLOCKER,
-                        'form.project.webhook_event.pr_contradiction' => WorkspaceNotifier::EVENT_PR_CONTRADICTION,
-                        'form.project.webhook_event.briefing' => WorkspaceNotifier::EVENT_BRIEFING,
                     ],
                 ]);
         }

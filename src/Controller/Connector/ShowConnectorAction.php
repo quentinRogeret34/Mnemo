@@ -3,8 +3,6 @@
 namespace App\Controller\Connector;
 
 use App\Entity\Connector;
-use App\Forge\GitHubApp;
-use App\Llm\LlmSettings;
 use App\Security\OAuth\OAuthClient;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,8 +13,6 @@ final class ShowConnectorAction extends AbstractController
 {
     public function __construct(
         private readonly OAuthClient $oauthClient,
-        private readonly GitHubApp $gitHubApp,
-        private readonly LlmSettings $llmSettings,
     ) {
     }
 
@@ -27,8 +23,6 @@ final class ShowConnectorAction extends AbstractController
             'inspection' => null,
             'inspection_error' => null,
             'oauth' => ConnectorOAuthState::isGitHubOAuthAvailable($connector, $this->oauthClient),
-            'github_app' => $this->gitHubApp,
-            'default_review_model' => $this->llmSettings->chatModel($connector->getProject()),
         ]);
     }
 }

@@ -22,28 +22,17 @@ final class ProposalRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param list<int>|null $onlyIds
-     *
      * @return array<string, int>
      */
-    public function countPendingByKind(?Project $project, ?array $onlyIds = null): array
+    public function countPendingByKind(?Project $project): array
     {
         $counts = [];
         foreach (ProposalKind::cases() as $case) {
             $counts[$case->value] = 0;
         }
-        if ([] === $onlyIds) {
-            return $counts;
-        }
-
         $sql = 'SELECT kind, COUNT(*) FROM proposal WHERE status = :pending AND (CAST(:project AS int) IS NULL OR project_id = :project)';
         $params = ['pending' => ProposalStatus::Pending->value, 'project' => $project?->getId()];
         $types = [];
-        if (null !== $onlyIds) {
-            $sql .= ' AND id IN (:ids)';
-            $params['ids'] = $onlyIds;
-            $types['ids'] = ArrayParameterType::INTEGER;
-        }
         $sql .= ' GROUP BY kind';
 
         $rows = $this->getEntityManager()->getConnection()->fetchAllKeyValue($sql, $params, $types);
@@ -55,16 +44,10 @@ final class ProposalRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param list<int>|null $onlyIds
-     *
      * @return list<Proposal>
      */
-    public function findPending(?Project $project, ?ProposalKind $kind, int $limit, int $offset, ?array $onlyIds = null): array
+    public function findPending(?Project $project, ?ProposalKind $kind, int $limit, int $offset): array
     {
-        if ([] === $onlyIds) {
-            return [];
-        }
-
         $qb = $this->createQueryBuilder('p')
             ->where('p.status = :status')
             ->setParameter('status', ProposalStatus::Pending)
@@ -79,9 +62,6 @@ final class ProposalRepository extends ServiceEntityRepository
         if (null !== $kind) {
             $qb->andWhere('p.kind = :kind')->setParameter('kind', $kind);
         }
-        if (null !== $onlyIds) {
-            $qb->andWhere('p.id IN (:ids)')->setParameter('ids', $onlyIds, ArrayParameterType::INTEGER);
-        }
 
         /** @var list<Proposal> $results */
         $results = $qb->getQuery()->getResult();
@@ -89,15 +69,8 @@ final class ProposalRepository extends ServiceEntityRepository
         return $results;
     }
 
-    /**
-     * @param list<int>|null $onlyIds
-     */
-    public function countPending(?Project $project, ?ProposalKind $kind = null, ?array $onlyIds = null): int
+    public function countPending(?Project $project, ?ProposalKind $kind = null): int
     {
-        if ([] === $onlyIds) {
-            return 0;
-        }
-
         $qb = $this->createQueryBuilder('p')
             ->select('COUNT(p.id)')
             ->where('p.status = :status')
@@ -108,9 +81,6 @@ final class ProposalRepository extends ServiceEntityRepository
         }
         if (null !== $kind) {
             $qb->andWhere('p.kind = :kind')->setParameter('kind', $kind);
-        }
-        if (null !== $onlyIds) {
-            $qb->andWhere('p.id IN (:ids)')->setParameter('ids', $onlyIds, ArrayParameterType::INTEGER);
         }
 
         return (int) $qb->getQuery()->getSingleScalarResult();
@@ -138,32 +108,19 @@ final class ProposalRepository extends ServiceEntityRepository
         return $counts;
     }
 
-    /**
-     * @param list<int>|null $onlyIds
-     */
-    public function countPendingAutoApplicable(?Project $project, ?array $onlyIds = null): int
+    public function countPendingAutoApplicable(?Project $project): int
     {
-        if ([] === $onlyIds) {
-            return 0;
-        }
-
-        [$sql, $params, $types] = $this->autoApplicableSql('SELECT COUNT(*)', $project, $onlyIds);
+        [$sql, $params, $types] = $this->autoApplicableSql('SELECT COUNT(*)', $project);
 
         return (int) $this->getEntityManager()->getConnection()->fetchOne($sql, $params, $types);
     }
 
     /**
-     * @param list<int>|null $onlyIds
-     *
      * @return list<Proposal>
      */
-    public function findPendingAutoApplicable(?Project $project, ?array $onlyIds = null): array
+    public function findPendingAutoApplicable(?Project $project): array
     {
-        if ([] === $onlyIds) {
-            return [];
-        }
-
-        [$sql, $params, $types] = $this->autoApplicableSql('SELECT id', $project, $onlyIds);
+        [$sql, $params, $types] = $this->autoApplicableSql('SELECT id', $project);
         $ids = array_map('intval', $this->getEntityManager()->getConnection()->fetchFirstColumn($sql.' ORDER BY created_at ASC, id ASC', $params, $types));
         if ([] === $ids) {
             return [];
@@ -176,11 +133,9 @@ final class ProposalRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param list<int>|null $onlyIds
-     *
      * @return array{string, array<string, mixed>, array<string, mixed>}
      */
-    private function autoApplicableSql(string $select, ?Project $project, ?array $onlyIds): array
+    private function autoApplicableSql(string $select, ?Project $project): array
     {
         $sql = $select." FROM proposal WHERE status = :pending AND kind = :kind AND jsonb_typeof(payload->'score') = 'number' AND (payload->>'score')::double precision >= :threshold AND (payload->>'score')::double precision <= :max_score AND (CAST(:project AS int) IS NULL OR project_id = :project)";
         $params = [
@@ -191,11 +146,6 @@ final class ProposalRepository extends ServiceEntityRepository
             'project' => $project?->getId(),
         ];
         $types = [];
-        if (null !== $onlyIds) {
-            $sql .= ' AND id IN (:ids)';
-            $params['ids'] = $onlyIds;
-            $types['ids'] = ArrayParameterType::INTEGER;
-        }
 
         return [$sql, $params, $types];
     }

@@ -15,20 +15,13 @@ use App\Enum\ConnectorTransport;
 use App\Enum\NodeType;
 use App\Enum\UserStatus;
 use App\Forge\GitHubAccount;
-use App\Forge\GitHubApp;
-use App\Llm\LlmSettings;
-use App\Message\ReviewPullRequest;
 use App\Message\SyncConnector;
 use App\Security\OAuth\OAuthClient;
 use App\Security\SecretBox;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\AI\Platform\Model;
-use Symfony\AI\Platform\Test\MockPlatformFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Cache\Adapter\ArrayAdapter;
-use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -133,106 +126,6 @@ final class ConnectorControllerTest extends WebTestCase
             array_map(static fn ($envelope): object => $envelope->getMessage(), self::getContainer()->get('messenger.transport.async')->getSent()),
         );
         self::assertNull($connector->getLastRunAt());
-    }
-
-    public function testTheReviewOfPullRequestsIsTurnedOnAndOffFromTheConnector(): void
-    {
-        $connector = new Connector();
-        $connector->setName('Forge');
-        $connector->setMode(ConnectorMode::GitHub);
-        $connector->setEndpoint('https://api.github.com');
-        $connector->setArguments(['repository' => 'acme/shop']);
-        $connector->setProject($this->entityManager->getRepository(Project::class)->findOneBy(['slug' => 'demo']));
-        $this->entityManager->persist($connector);
-        $this->entityManager->flush();
-        $show = '/connectors/'.$connector->getId();
-
-        $crawler = $this->client->request('GET', $show);
-        self::assertStringContainsString('inactive', $crawler->filter('.props')->text());
-        $this->client->submit($crawler->selectButton('Activer la revue des PR')->form());
-        self::assertResponseRedirects($show);
-        self::assertSame(['review' => true, 'repository' => 'acme/shop'], $this->entityManager->find(Connector::class, $connector->getId())->getArguments());
-
-        $crawler = $this->client->request('GET', $show);
-        self::assertStringContainsString('bot actif', $crawler->filter('.props')->text());
-        $this->client->submit($crawler->selectButton('Désactiver la revue des PR')->form());
-        $this->entityManager->clear();
-        self::assertFalse($this->entityManager->find(Connector::class, $connector->getId())->getArguments()['review']);
-    }
-
-    public function testTheOpenPullRequestsAreListedAndOneIsSentForReview(): void
-    {
-        $this->client->disableReboot();
-        $http = new MockHttpClient(static function (string $method, string $url, array $options): JsonMockResponse {
-            return new JsonMockResponse(match (parse_url($url, \PHP_URL_PATH)) {
-                '/repos/acme/shop/installation' => ['id' => 7],
-                '/app/installations/7/access_tokens' => ['token' => 'installation-token'],
-                '/repos/acme/shop/pulls' => 'open' === $options['query']['state'] ? [
-                    ['number' => 12, 'title' => 'Relève le plafond', 'user' => ['login' => 'alice'], 'draft' => false, 'html_url' => 'https://github.com/acme/shop/pull/12', 'updated_at' => '2026-11-15T09:30:00Z'],
-                    ['number' => 9, 'title' => 'Nouveau catalogue', 'user' => ['login' => 'bob'], 'draft' => true, 'html_url' => 'https://github.com/acme/shop/pull/9', 'updated_at' => '2026-11-14T18:00:00Z'],
-                ] : [],
-                default => throw new \LogicException('Unexpected request to '.$url),
-            });
-        });
-        openssl_pkey_export(openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => \OPENSSL_KEYTYPE_RSA]), $pem);
-        self::getContainer()->set(GitHubApp::class, new GitHubApp($http, new ArrayAdapter(), '42', $pem, 'webhook-secret', ''));
-        $connector = new Connector();
-        $connector->setName('Forge');
-        $connector->setMode(ConnectorMode::GitHub);
-        $connector->setEndpoint('https://api.github.com');
-        $connector->setArguments(['repository' => 'acme/shop']);
-        $connector->setProject($this->entityManager->getRepository(Project::class)->findOneBy(['slug' => 'demo']));
-        $this->entityManager->persist($connector);
-        $this->entityManager->flush();
-        $list = '/connectors/'.$connector->getId().'/pull-requests';
-
-        $crawler = $this->client->request('GET', '/connectors/'.$connector->getId());
-        $crawler = $this->client->click($crawler->selectLink('Pull requests ouvertes')->link());
-        self::assertSame(['#12', '#9'], $crawler->filter('.list .code-chip')->each(static fn ($chip): string => $chip->text()));
-        self::assertSelectorTextContains('.list', 'bob · brouillon');
-
-        $this->client->submit($crawler->selectButton('Lancer la revue')->form());
-        self::assertResponseRedirects($list);
-        self::assertEquals(
-            [new ReviewPullRequest($connector->getId(), 12)],
-            array_map(static fn ($envelope): object => $envelope->getMessage(), self::getContainer()->get('messenger.transport.async')->getSent()),
-        );
-    }
-
-    public function testTheModelOfTheReviewsIsChosenOnTheConnectorAndTriedFirst(): void
-    {
-        $this->client->disableReboot();
-        $platform = MockPlatformFactory::createPlatform(static fn (Model $model): string => str_contains($model->getName(), 'unknown') ? throw new \RuntimeException('No such model') : 'OK');
-        self::getContainer()->set(LlmSettings::class, new LlmSettings(new ServiceLocator(['openrouter' => static fn () => $platform]), 'openrouter', 'test-model', 'openrouter', 'test-embedding', 'test-key'));
-        $connector = new Connector();
-        $connector->setName('Forge');
-        $connector->setMode(ConnectorMode::GitHub);
-        $connector->setEndpoint('https://api.github.com');
-        $connector->setArguments(['repository' => 'acme/shop']);
-        $connector->setProject($this->entityManager->getRepository(Project::class)->findOneBy(['slug' => 'demo']));
-        $this->entityManager->persist($connector);
-        $this->entityManager->flush();
-        $show = '/connectors/'.$connector->getId();
-        $stored = function () use ($connector): array {
-            $this->entityManager->clear();
-
-            return $this->entityManager->find(Connector::class, $connector->getId())->getArguments();
-        };
-
-        $crawler = $this->client->request('GET', $show);
-        self::assertSame('test-model', $crawler->filter('#review-model')->attr('placeholder'));
-        $this->client->submit($crawler->filter('#review-model')->closest('form')->form(['model' => 'acme/unknown-chat']));
-        self::assertResponseRedirects($show);
-        self::assertArrayNotHasKey('review_model', $stored());
-        $this->client->followRedirect();
-        self::assertSelectorTextContains('.flash', 'OpenRouter a refusé le modèle "acme/unknown-chat" : No such model');
-
-        $this->client->submit($this->client->request('GET', $show)->filter('#review-model')->closest('form')->form(['model' => ' anthropic/claude-opus-4.1 ']));
-        self::assertSame(['repository' => 'acme/shop', 'review_model' => 'anthropic/claude-opus-4.1'], $stored());
-        self::assertSame('anthropic/claude-opus-4.1', $this->client->request('GET', $show)->filter('#review-model')->attr('value'));
-
-        $this->client->submit($this->client->getCrawler()->filter('#review-model')->closest('form')->form(['model' => '']));
-        self::assertSame(['repository' => 'acme/shop'], $stored());
     }
 
     public function testAGitHubAccountIsConnectedByOAuthAndItsTokenStoredEncrypted(): void
@@ -423,7 +316,7 @@ final class ConnectorControllerTest extends WebTestCase
         $connectors = $this->entityManager->getRepository(Connector::class)->findBy(['name' => ['acme/shop', 'acme/blog']], ['id' => 'ASC']);
         self::assertSame(['acme/shop', 'acme/blog'], array_map(static fn (Connector $connector): string => $connector->getArguments()['repository'], $connectors));
         foreach ($connectors as $connector) {
-            self::assertSame(['repository' => $connector->getName(), 'code_graph' => true, 'learn_reviews' => false, 'review' => false], $connector->getArguments());
+            self::assertSame(['repository' => $connector->getName(), 'code_graph' => true, 'learn_reviews' => false], $connector->getArguments());
             self::assertSame(['Authorization' => 'Bearer gho_secret'], self::getContainer()->get(CredentialResolver::class)->forgeHeaders($connector));
             self::assertSame('demo', $connector->getProject()->getSlug());
         }

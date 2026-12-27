@@ -51,9 +51,6 @@ final class AccessTest extends WebTestCase
         self::assertSelectorExists('input[name="_password"]');
         $this->client->request('GET', '/oauth/github/check/connector?code=abc&state=abc');
         self::assertResponseRedirects('/login');
-        // GitHub signs its events instead of signing in.
-        $this->client->request('POST', '/webhooks/github', content: '{}');
-        self::assertResponseStatusCodeSame(401);
 
         $this->client->loginUser(new InMemoryUser('admin', '', ['ROLE_USER', 'ROLE_SUPER_ADMIN']));
         $this->client->request('GET', '/dashboard');
@@ -196,7 +193,7 @@ final class AccessTest extends WebTestCase
         $this->client->loginUser($this->entityManager->find(User::class, $bob->getId()));
         $id = $connector->getId();
 
-        foreach ([['GET', '/connectors/'.$id.'/pull-requests'], ['POST', '/connectors/'.$id.'/pull-requests/12/review'], ['POST', '/connectors/'.$id.'/review-model'], ['POST', '/connectors/'.$id.'/authorize'], ['POST', '/connectors/'.$id.'/authorize/revoke'], ['GET', '/connectors/authorize/check']] as [$method, $url]) {
+        foreach ([['POST', '/connectors/'.$id.'/authorize'], ['POST', '/connectors/'.$id.'/authorize/revoke'], ['GET', '/connectors/authorize/check']] as [$method, $url]) {
             $this->client->request($method, $url);
             self::assertResponseStatusCodeSame(403, $url);
         }
