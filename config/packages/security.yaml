@@ -45,7 +45,7 @@ security:
                 path: logout
                 enable_csrf: true
 
-    # APP_ACCESS_ROLE is PUBLIC_ACCESS on a local machine and ROLE_USER once the server is shared.
+    # APP_ACCESS_ROLE is ROLE_USER; PUBLIC_ACCESS opens the server, for a local machine only.
     access_control:
         - { path: ^/(login|register|pending|logout|oauth/), roles: PUBLIC_ACCESS }
         # Whatever the access mode, only a super admin manages accounts and groups.

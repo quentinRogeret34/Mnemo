@@ -22,6 +22,7 @@ final class AccessTest extends WebTestCase
     protected function setUp(): void
     {
         $_SERVER['APP_ACCESS_ROLE'] = $_ENV['APP_ACCESS_ROLE'] = 'ROLE_USER';
+        $_SERVER['APP_ADMIN_EMAILS'] = $_ENV['APP_ADMIN_EMAILS'] = 'admin@example.com';
         $this->client = self::createClient();
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->entityManager->getConnection()->executeStatement('TRUNCATE project, memory, api_key, app_user, user_group RESTART IDENTITY CASCADE');
@@ -34,6 +35,7 @@ final class AccessTest extends WebTestCase
     protected function tearDown(): void
     {
         $_SERVER['APP_ACCESS_ROLE'] = $_ENV['APP_ACCESS_ROLE'] = 'PUBLIC_ACCESS';
+        $_SERVER['APP_ADMIN_EMAILS'] = $_ENV['APP_ADMIN_EMAILS'] = '';
         parent::tearDown();
     }
 

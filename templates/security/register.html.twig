@@ -5,7 +5,7 @@
 {% block body %}
     <div>
         <h1>{{ 'register.heading'|trans }}</h1>
-        <p class="auth__lede">{{ 'register.subtitle'|trans }}</p>
+        <p class="auth__lede">{{ (first_admin ? 'register.first_admin' : 'register.subtitle')|trans }}</p>
     </div>
     {% if error %}<p class="flash flash--error" role="alert">{{ error|trans }}</p>{% endif %}
     {{ include('security/_oauth_buttons.html.twig') }}
@@ -23,5 +23,5 @@
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('register') }}">
         <button class="button button--primary" type="submit">{{ 'register.submit'|trans }}</button>
     </form>
-    <p class="muted">{{ 'register.has_account'|trans }} <a href="{{ path('login') }}">{{ 'login.submit'|trans }}</a></p>
+    {% if not first_admin %}<p class="muted">{{ 'register.has_account'|trans }} <a href="{{ path('login') }}">{{ 'login.submit'|trans }}</a></p>{% endif %}
 {% endblock %}

@@ -92,6 +92,29 @@ final class AccountsTest extends WebTestCase
         self::assertSame(3, $this->entityManager->getRepository(User::class)->count());
     }
 
+    public function testTheFirstAccountAdministersAServerThatNamesNoAdministrator(): void
+    {
+        $_SERVER['APP_ADMIN_EMAILS'] = $_ENV['APP_ADMIN_EMAILS'] = '';
+
+        $this->client->request('GET', '/login');
+        self::assertResponseRedirects('/register');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.auth__lede', 'premier compte');
+        $this->register('First', 'first@example.com');
+        self::assertResponseRedirects('/dashboard');
+        self::assertTrue($this->entityManager->getRepository(User::class)->findOneBy(['email' => 'first@example.com'])->isSuperAdmin());
+        $this->client->followRedirect();
+        $this->logOut();
+
+        $this->client->request('GET', '/login');
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/register');
+        self::assertSelectorTextContains('.auth__lede', 'validation par un administrateur');
+        $this->register('Second', 'second@example.com');
+        self::assertResponseRedirects('/pending');
+        self::assertFalse($this->entityManager->getRepository(User::class)->findOneBy(['email' => 'second@example.com'])->isSuperAdmin());
+    }
+
     public function testSuperAdminActivatesAccountsAndGroupsOpenProjects(): void
     {
         $admin = $this->user('admin@example.com', 'Admin', superAdmin: true);
@@ -280,6 +303,11 @@ final class AccountsTest extends WebTestCase
         self::assertSame('client-id', $query['client_id']);
         self::assertSame('http://localhost/oauth/github/check', $query['redirect_uri']);
         $this->client->request('GET', '/oauth/github/check?code=abc&state='.$query['state']);
+    }
+
+    private function register(string $name, string $email): void
+    {
+        $this->client->submitForm('Créer mon compte', ['name' => $name, 'email' => $email, 'password' => 'a-long-password', 'password_confirm' => 'a-long-password']);
     }
 
     private function logOut(): void

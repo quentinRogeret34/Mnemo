@@ -503,6 +503,7 @@ register:
         name: 'Enter your name (150 characters maximum).'
         password_length: 'Password must be at least 10 characters long.'
         password_mismatch: 'Passwords do not match.'
+    first_admin: 'This is the first account of this server: it administers it.'
     has_account: 'Already have an account?'
     heading: 'Create an account'
     name: 'Full name'

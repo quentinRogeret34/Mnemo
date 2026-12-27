@@ -3,12 +3,11 @@
 namespace App\Controller\Security;
 
 use App\Entity\User;
-use App\Enum\UserStatus;
+use App\Security\AdminPolicy;
 use App\Security\OAuth\OAuthClient;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -17,8 +16,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
- * Email + password account registration. Accounts whose email is listed in APP_ADMIN_EMAILS are active super admins;
- * all others wait for a super admin to approve them on /admin/users.
+ * Email + password account registration.
  */
 final class RegisterAction extends AbstractController
 {
@@ -28,8 +26,7 @@ final class RegisterAction extends AbstractController
         private readonly ValidatorInterface $validator,
         private readonly OAuthClient $oauthClient,
         private readonly Security $security,
-        #[Autowire(env: 'APP_ADMIN_EMAILS')]
-        private readonly string $adminEmails,
+        private readonly AdminPolicy $adminPolicy,
     ) {
     }
 
@@ -60,10 +57,7 @@ final class RegisterAction extends AbstractController
             } else {
                 $user = new User($values['email'], $values['name'], 'password', $values['email']);
                 $user->setPassword($this->passwordHasher->hashPassword($user, $password));
-                if (\in_array($values['email'], array_map('trim', explode(',', strtolower($this->adminEmails))), true)) {
-                    $user->setStatus(UserStatus::Active);
-                    $user->setSuperAdmin(true);
-                }
+                $this->adminPolicy->apply($user);
                 $user->markLoggedIn($values['name']);
 
                 $this->entityManager->persist($user);
@@ -79,6 +73,7 @@ final class RegisterAction extends AbstractController
             'providers' => $this->oauthClient->enabled(),
             'values' => $values,
             'error' => $error,
+            'first_admin' => $this->adminPolicy->awaitsFirstAdmin(),
         ], new Response(status: null !== $error ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 }

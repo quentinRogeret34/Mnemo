@@ -45,7 +45,7 @@ final class AppearanceTest extends WebTestCase
     public static function pages(): iterable
     {
         yield ['/'];
-        yield ['/login'];
+        yield ['/register'];
         yield ['/pending'];
     }
 
