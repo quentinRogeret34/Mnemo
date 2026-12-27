@@ -3,13 +3,10 @@
 Branche Claude Code sur Mnemo, la mémoire du projet :
 
 - serveur MCP `mnemo` (`search`, `file_context`, `add_memory`, `learn`...) ;
-- `SessionStart` : mémoire du projet (conventions, décisions, règles validées) dans le contexte ;
-- `SessionStart` aussi : skills, commandes et sous-agents du projet (page « Fichiers d'agents ») écrits dans `.claude/`.
-  Seuls les fichiers écrits par le plugin sont mis à jour ou retirés, un fichier local du même nom n'est jamais touché.
-  Ils sont listés dans `.git/info/exclude` : git les ignore, rien à commiter ;
-- `PostToolUse` sur `Read` : règles, documents et mémoires liés au fichier lu ;
+- `SessionStart` : mémoire du projet (conventions, décisions, préférences) dans le contexte ;
+- `PostToolUse` sur `Read` : mémoires liées au fichier lu ;
 - `SessionEnd` et `PreCompact` : la partie nouvelle du transcript part vers `learn`, secrets masqués.
-  Les apprentissages arrivent dans « À valider », rien n'est stocké sans relecture.
+  Ce qui est nouveau est enregistré ; ce qui contredit une mémoire attend dans « À valider ».
 
 Dépendance : `python3` (bibliothèque standard seulement).
 
@@ -40,8 +37,9 @@ Depuis un clone local du dépôt, remplacer la source par
 
 ## Projet
 
-Le serveur reconnaît le projet par `MNEMO_PROJECT`, sinon par le dépôt distant `origin`
-(`hôte/propriétaire/dépôt`), sinon par le dossier de travail (même machine que le serveur seulement).
+Rien à déclarer : le projet est déduit de git. Le plugin envoie `MNEMO_PROJECT` s'il est posé, le dépôt distant
+(`origin`, sinon le premier des autres) et le dossier du dépôt, le même pour ses sous-dossiers et ses worktrees.
+Le serveur cherche dans cet ordre ; le dossier ne sert que sur la machine du serveur.
 Un projet inconnu est créé à la première session : slug de `MNEMO_PROJECT`, sinon nom du dépôt, sinon nom du dossier.
 Il rejoint les groupes du propriétaire de la clé. Une clé limitée à certains projets ne crée rien.
 
@@ -50,7 +48,7 @@ Il rejoint les groupes du propriétaire de la clé. Une clé limitée à certain
 | Variable | Rôle |
 |---|---|
 | `MNEMO_URL` | Adresse du serveur. Défaut : `http://localhost:8080`. |
-| `MNEMO_PROJECT` | Facultative : slug du projet dans le graphe, pour ne pas le déduire du dépôt (monorepo, dépôt renommé). |
-| `MNEMO_API_KEY` | Clé d'API, quand le serveur est en `APP_ACCESS_ROLE=ROLE_USER`. |
+| `MNEMO_PROJECT` | Facultative : slug du projet, pour ne pas le déduire du dépôt (monorepo, dépôt renommé). |
+| `MNEMO_API_KEY` | Clé d'API, créée dans « Clés d'API ». Inutile seulement si le serveur est en `APP_ACCESS_ROLE=PUBLIC_ACCESS`. |
 | `MNEMO_DISABLED` | `1` coupe les hooks. |
 | `MNEMO_CAPTURE` | `0` coupe l'envoi des transcripts. |

@@ -3,11 +3,11 @@
 Branche Antigravity (`agy` CLI, IDE et App) sur Mnemo, la mémoire du projet :
 
 - serveur MCP `mnemo` (`search`, `file_context`, `add_memory`, `learn`...) ;
-- `SessionStart` : mémoire du projet (conventions, décisions, règles validées) et consignes de recherche (`search`, `file_context`) / capture (`add_memory`) injectées au démarrage de session ;
+- `SessionStart` : mémoire du projet (conventions, décisions, préférences) et consignes de recherche (`search`, `file_context`) / capture (`add_memory`) injectées au démarrage de session ;
 - `PreInvocation` : recherche automatique du contexte proche de chaque nouveau prompt utilisateur (`POST /api/prompt-context`, dédupliqué par prompt) + injection des contextes de fichiers en attente ;
-- `PostToolUse` (`read_file|view_file|edit_file|write_file|replace_file_content|multi_replace_file_content`) : règles, documents et mémoires liés aux fichiers lus ou édités ;
+- `PostToolUse` (`read_file|view_file|edit_file|write_file|replace_file_content|multi_replace_file_content`) : mémoires liées aux fichiers lus ou édités ;
 - `Stop` : la partie nouvelle du transcript part vers `learn` en arrière-plan, secrets masqués.
-  Les apprentissages arrivent dans « À valider », rien n'est stocké sans relecture.
+  Ce qui est nouveau est enregistré ; ce qui contredit une mémoire attend dans « À valider ».
 
 Dépendance : `python3` (bibliothèque standard seulement).
 
@@ -51,8 +51,8 @@ export MNEMO_API_KEY="gk_..."
 | Variable | Rôle |
 |---|---|
 | `MNEMO_URL` | Adresse du serveur. Défaut : `http://localhost:8080`. |
-| `MNEMO_PROJECT` | Facultative : slug du projet dans le graphe, pour ne pas le déduire du dépôt (monorepo, dépôt renommé). |
-| `MNEMO_API_KEY` | Clé d'API, quand le serveur est en `APP_ACCESS_ROLE=ROLE_USER`. |
+| `MNEMO_PROJECT` | Facultative : slug du projet, pour ne pas le déduire du dépôt (monorepo, dépôt renommé). |
+| `MNEMO_API_KEY` | Clé d'API, créée dans « Clés d'API ». Inutile seulement si le serveur est en `APP_ACCESS_ROLE=PUBLIC_ACCESS`. |
 | `MNEMO_DISABLED` | `1` coupe les hooks. |
 | `MNEMO_CAPTURE` | `0` coupe l'envoi des transcripts. |
 
@@ -76,7 +76,8 @@ Antigravity ne développe pas les variables d'environnement (`${VAR}`) dans `mcp
 
 ## Projet
 
-Le serveur reconnaît le projet par `MNEMO_PROJECT`, sinon par le dépôt distant `origin`
-(`hôte/propriétaire/dépôt`), sinon par le dossier de travail (même machine que le serveur seulement).
+Rien à déclarer : le projet est déduit de git. Le plugin envoie `MNEMO_PROJECT` s'il est posé, le dépôt distant
+(`origin`, sinon le premier des autres) et le dossier du dépôt, le même pour ses sous-dossiers et ses worktrees.
+Le serveur cherche dans cet ordre ; le dossier ne sert que sur la machine du serveur.
 Un projet inconnu est créé à la première session : slug de `MNEMO_PROJECT`, sinon nom du dépôt, sinon nom du dossier.
 Il rejoint les groupes du propriétaire de la clé. Une clé limitée à certains projets ne crée rien.

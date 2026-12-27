@@ -17,7 +17,7 @@ final readonly class AddMemoryRequest
         #[Assert\Length(max: Memory::MAX_LENGTH)]
         public string $text = '',
         public MemoryType $type = MemoryType::Fact,
-        #[Assert\Length(max: 100)]
+        #[Assert\Length(max: 255)]
         public string $project = '',
         #[Assert\Length(max: 255)]
         public string $repository = '',

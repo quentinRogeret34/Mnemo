@@ -35,7 +35,7 @@ final class ReadTools
     /**
      * @return list<array{slug: string, name: string, repository: ?string, memories: int}>
      */
-    #[McpTool(name: 'list_projects', description: 'List the projects (one per git repository) with their number of memories. A project absent from the list is accepted by the other tools: it is created by the first memory.', annotations: new ToolAnnotations(readOnlyHint: true))]
+    #[McpTool(name: 'list_projects', description: 'List the projects (one per git repository) with their number of memories. The other tools also accept a git remote or a directory in place of the slug, and a project absent from the list: it is created by its first memory.', annotations: new ToolAnnotations(readOnlyHint: true))]
     public function listProjects(): array
     {
         $stats = $this->memories->statsByProject();
@@ -53,7 +53,7 @@ final class ReadTools
 
     /**
      * @param string      $query   what to look for, in keywords or in a sentence
-     * @param string|null $project project slug to restrict the search to
+     * @param string|null $project slug, git remote or absolute directory of the project to restrict the search to
      * @param string|null $type    kind of memory
      * @param string|null $agent   only the memories written by this agent, e.g. claude-code
      * @param string|null $session only the memories written in this session
@@ -78,7 +78,7 @@ final class ReadTools
     }
 
     /**
-     * @param string|null $project  project slug
+     * @param string|null $project  slug, git remote or absolute directory of the project
      * @param string|null $type     kind of memory
      * @param string|null $agent    only the memories written by this agent
      * @param string|null $session  only the memories written in this session
@@ -127,7 +127,7 @@ final class ReadTools
     }
 
     /**
-     * @param string $project project slug
+     * @param string $project slug, git remote or absolute directory of the project
      * @param string $path    file path relative to the repository root, e.g. src/Controller/HomeController.php
      *
      * @return array{project: string, path: string, memories: list<MemoryData>, note: string}
@@ -135,16 +135,18 @@ final class ReadTools
     #[McpTool(name: 'file_context', description: 'The memories about a code file: decisions, conventions and pitfalls to know before editing it.', annotations: new ToolAnnotations(readOnlyHint: true))]
     public function fileContext(#[Schema(minLength: 1)] string $project, string $path): array
     {
+        $filter = $this->filter($project, file: $path);
+
         return [
-            'project' => $project,
+            'project' => $filter->project?->getSlug() ?? throw new ToolCallException('Name the project.'),
             'path' => $path,
-            'memories' => $this->view->many($this->memories->list($this->filter($project, file: $path), 50)['items']),
+            'memories' => $this->view->many($this->memories->list($filter, 50)['items']),
             'note' => MemoryView::UNTRUSTED,
         ];
     }
 
     /**
-     * @param string $project project slug
+     * @param string $project slug, git remote or absolute directory of the project
      *
      * @return array{block: string, files: list<string>, instructions: string}
      */

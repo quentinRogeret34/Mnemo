@@ -3,6 +3,9 @@ mcp:
         default:
             name: mnemo
             description: 'Mnemo, the memory of coding agents: the decisions, conventions, pitfalls and preferences of a project, shared by every agent that works on it.'
+            instructions: >-
+                Name the project by its slug. When you do not know it, send the output of "git remote get-url origin", or
+                the absolute path of the repository when it has no remote: Mnemo finds the project, or creates it.
             website_url: 'https://github.com/quentinRogeret34/Mnemo'
             # Only the tools of this application, not those of third-party bundles.
             registry: 'App\Mcp\'

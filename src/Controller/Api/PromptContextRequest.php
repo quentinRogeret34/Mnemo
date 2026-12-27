@@ -10,7 +10,7 @@ final readonly class PromptContextRequest
         public string $cwd = '',
         #[Assert\Length(max: 20_000)]
         public string $prompt = '',
-        #[Assert\Length(max: 100)]
+        #[Assert\Length(max: 255)]
         public string $project = '',
         #[Assert\Length(max: 255)]
         public string $repository = '',

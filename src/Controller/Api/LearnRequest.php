@@ -16,7 +16,7 @@ final readonly class LearnRequest
         #[Assert\Length(max: 255)]
         public string $label = '',
         public SourceKind $kind = SourceKind::Conversation,
-        #[Assert\Length(max: 100)]
+        #[Assert\Length(max: 255)]
         public string $project = '',
         #[Assert\Length(max: 255)]
         public string $repository = '',

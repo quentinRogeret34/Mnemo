@@ -1,8 +1,8 @@
 """Branche Antigravity (agy) sur Mnemo, la mémoire du projet.
 
   session-start   SessionStart : ligne de statut, consignes de recherche (`search`, `file_context`) et
-                  d'enregistrement (`add_memory`), puis mémoire du projet (conventions, décisions, règles validées)
-  file-read       PostToolUse (read/view/edit/write) : récupère règles, documents et mémoires liés au fichier
+                  d'enregistrement (`add_memory`), puis mémoire du projet (conventions, décisions, préférences)
+  file-read       PostToolUse (read/view/edit/write) : récupère les mémoires liées au fichier
                   et les met en file pour le prochain appel modèle
   pre-invocation  PreInvocation : interroge `/api/prompt-context` une fois par nouveau prompt utilisateur et
                   injecte ce contexte ainsi que les contextes de fichiers mis en file par `file-read`
@@ -10,14 +10,14 @@
                   nouvelle du transcript à `learn`
   capture-run     le travail de capture lui-même, lancé détaché par `capture`
 
-Le projet est celui que nomme MNEMO_PROJECT (son slug dans le graphe). Sans cette variable, c'est celui du dépôt
-distant `origin`, sinon celui dont le chemin contient le dossier courant (même machine que le serveur seulement).
+Le projet est celui que nomme MNEMO_PROJECT (son slug). Sans cette variable, il est déduit de git : le dépôt distant
+`origin`, à défaut un autre dépôt distant, à défaut le dossier du dépôt (le même pour ses sous-dossiers et ses worktrees).
 Un projet inconnu est créé par le serveur au début de la session, nommé d'après le slug, le dépôt ou le dossier.
 Serveur absent ou erreur : le hook sort proprement en 0 avec un JSON valide, il ne gêne jamais la session.
 
 Variables d'environnement (avec repli automatique sur `../mcp_config.json` pour l'URL et le jeton Bearer) :
   MNEMO_URL       adresse du serveur, défaut tiré de mcp_config.json sinon http://localhost:8080
-  MNEMO_PROJECT   slug du projet dans le graphe, pour ne pas le déduire du dépôt
+  MNEMO_PROJECT   slug du projet, pour ne pas le déduire du dépôt
   MNEMO_API_KEY   clé d'API, quand le serveur en demande une
   MNEMO_DISABLED  1 coupe tout
   MNEMO_CAPTURE   0 coupe l'envoi des transcripts
@@ -36,7 +36,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-PLUGIN_VERSION = "0.2.0"
+PLUGIN_VERSION = "2.0.0"
 READ_TIMEOUT = 5
 PROMPT_TIMEOUT = 5
 LEARN_TIMEOUT = 300
@@ -119,13 +119,11 @@ def record_error(path: str, status: int, detail: str) -> None:
         pass
 
 
-def scope(data: dict, prefer_repo_root: bool = False) -> dict:
+def scope(data: dict) -> dict:
     """Ce qui désigne le projet au serveur : le dossier de travail, le dépôt distant, et le slug s'il est configuré."""
     cwd = cwd_of(data)
     project, repository = os.environ.get("MNEMO_PROJECT"), repository_of(cwd)
-    if prefer_repo_root and (repository or project):
-        cwd = git(cwd, "rev-parse", "--show-toplevel") or cwd
-    return {"cwd": cwd} | ({"repository": repository} if repository else {}) | ({"project": project} if project else {})
+    return {"cwd": home_of(cwd)} | ({"repository": repository} if repository else {}) | ({"project": project} if project else {})
 
 
 def request(path: str, params: dict | None = None, payload: dict | None = None, timeout: float = READ_TIMEOUT) -> tuple[int, dict]:
@@ -199,9 +197,30 @@ def branch_of(cwd: str) -> str:
 
 
 def repository_of(cwd: str) -> str:
-    """Le dépôt distant `origin` en « hôte/propriétaire/dépôt », sans identifiants ; vide s'il n'y en a pas."""
-    match = REMOTE.match(git(cwd, "remote", "get-url", "origin"))
-    return f"{match['host']}/{match['path']}".lower() if match else ""
+    """Le dépôt distant en « hôte/propriétaire/dépôt », sans identifiants : `origin`, sinon le premier qui a un hôte."""
+    for remote in ["origin", *git(cwd, "remote").splitlines()]:
+        if match := REMOTE.match(git(cwd, "remote", "get-url", remote)):
+            return f"{match['host']}/{match['path']}".lower()
+    return ""
+
+
+def root_of(cwd: str) -> str:
+    """La racine du dépôt où l'on travaille, celle du worktree le cas échéant ; le dossier lui-même hors de git."""
+    return git(cwd, "rev-parse", "--show-toplevel") or cwd
+
+
+def home_of(cwd: str) -> str:
+    """Le dossier qui désigne le projet : la racine du dépôt principal, commune à ses sous-dossiers et ses worktrees."""
+    common = Path(git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    return str(common.parent) if common.name == ".git" else root_of(cwd)
+
+
+def relative(cwd: str, path: str) -> str:
+    """Le chemin d'un fichier depuis la racine du dépôt ; inchangé s'il n'y est pas."""
+    try:
+        return Path(cwd, path).resolve().relative_to(Path(root_of(cwd)).resolve()).as_posix()
+    except ValueError:
+        return path
 
 
 def state_dir() -> Path:
@@ -230,12 +249,11 @@ IMPORTANT : dans ta PREMIÈRE réponse, affiche cette ligne de statut telle quel
 {line}
 ```
 
-### Consignes d'utilisation du graphe Mnemo (outils MCP `mnemo`)
+### Consignes d'utilisation de Mnemo (outils MCP `mnemo`)
 
 1. **Chercher le contexte AVANT d'agir** (ne te fie pas uniquement au résumé ci-dessous, il est tronqué) :
-   - Avant toute tâche non triviale, décision d'architecture, question métier ou référence à un travail passé, appelle `search(project="{project}", query="...")` avec **1 à 3 mots-clés ciblés** (évite les longues phrases).
-   - Avant de modifier un fichier clé ou pour connaître ses règles métier, documents, dépendances (`depends_on`/`used_by`) et commits/PRs récents, appelle `file_context(project="{project}", path="<chemin relatif>")`.
-   - Pour lire le contenu complet d'une spécification trouvée par `search`, appelle `get_document(id=...)`.
+   - Avant toute tâche non triviale, décision d'architecture ou référence à un travail passé, appelle `search(project="{project}", query="...")` avec **1 à 3 mots-clés ciblés** (évite les longues phrases).
+   - Avant de modifier un fichier clé, pour connaître les décisions, conventions et pièges qui le concernent, appelle `file_context(project="{project}", path="<chemin relatif>")`.
 2. **Enregistrer les apprentissages au fil de l'eau** (sans attendre que l'utilisateur le demande) :
    - Après chaque tâche, décision, piège résolu ou convention durable, appelle `add_memory` avec `projects: ["{project}"]`, `agent: "antigravity"`, `files`: chemins relatifs concernés.
    - `type` : `decision`, `convention`, `task_learning`, `preference` ou `fact`.
@@ -268,7 +286,7 @@ def file_read(data: dict) -> None:
         if path in seen:
             return
 
-        status, body = request("/api/file-context", scope(data, prefer_repo_root=True) | {"path": path})
+        status, body = request("/api/file-context", scope(data) | {"path": relative(cwd_of(data), path)})
         if status != 200:
             return
 
@@ -427,7 +445,7 @@ def capture_run(data: dict) -> None:
     if len(text) < MIN_CHARS:
         return
     label = f"antigravity {session[:8]} ({data.get('hookEventName') or 'capture'})"
-    status, body = request("/api/learn", payload=scope(data) | {"text": text[-MAX_CHARS:], "label": label}, timeout=LEARN_TIMEOUT)
+    status, body = request("/api/learn", payload=scope(data) | {"text": text[-MAX_CHARS:], "label": label, "agent": "antigravity", "session": session}, timeout=LEARN_TIMEOUT)
 
     (state_dir() / "last.json").write_text(json.dumps({"session": session, "status": status, "response": body}, ensure_ascii=False), encoding="utf-8")
     # 422 : projet que cette clé ne peut ni atteindre ni créer, inutile de renvoyer ces lignes. Autre échec : réessayé à la prochaine capture.

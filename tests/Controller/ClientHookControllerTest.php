@@ -67,6 +67,41 @@ final class ClientHookControllerTest extends WebTestCase
         self::assertSame('billing', $this->get('/api/context?cwd=/home/dev&repository=github.com/acme/billing')['project']);
     }
 
+    public function testEveryFormOfARemoteIsTheSameRepositoryWithoutItsCredentials(): void
+    {
+        foreach (['git@github.com:Acme/Shop.git', 'https://bob:secret@github.com/acme/shop.git', 'ssh://git@github.com:22/acme/shop', 'github.com/acme/shop/'] as $remote) {
+            self::assertSame('shop', $this->get('/api/context?'.http_build_query(['repository' => $remote]))['project'], $remote);
+            self::assertSame('shop', $this->get('/api/context?'.http_build_query(['project' => $remote]))['project'], $remote);
+        }
+        self::assertSame('github.com/acme/shop', $this->project('shop')?->getRepository());
+    }
+
+    public function testAnUnknownNameIsLookedForAmongTheRepositories(): void
+    {
+        $this->project('demo')?->setRepository('github.com/acme/storefront');
+        $this->entityManager->flush();
+        foreach (['storefront', 'acme/storefront', 'Storefront', '/repos/demo'] as $name) {
+            self::assertSame('demo', $this->get('/api/context?'.http_build_query(['project' => $name]))['project'], $name);
+        }
+
+        $this->givenProject('fork', 'Fork', '', 'github.com/bob/storefront');
+        self::assertSame('demo', $this->get('/api/context?project=acme/storefront')['project']);
+        self::assertSame(['storefront', true], array_values(array_intersect_key($this->get('/api/context?project=storefront'), ['project' => 1, 'created' => 1])), 'Two repositories bear the name: neither is guessed.');
+    }
+
+    public function testAProjectCreatedByItsNameIsTheOneOfTheRepositoryOpenedLater(): void
+    {
+        self::assertTrue($this->get('/api/context?project=shop')['created']);
+        self::assertSame(['shop', false], array_values(array_intersect_key($this->get('/api/context?cwd=/home/dev/app&repository=github.com/acme/shop'), ['project' => 1, 'created' => 1])));
+        self::assertTrue($this->get('/api/context?project=notes')['created']);
+        self::assertSame('notes', $this->get('/api/context?cwd=/home/dev/notes')['project']);
+
+        $this->entityManager->clear();
+        self::assertSame('github.com/acme/shop', $this->project('shop')?->getRepository());
+        self::assertSame('/home/dev/notes', $this->project('notes')?->getRepositoryPath());
+        self::assertSame('other-shop', $this->get('/api/context?cwd=/tmp/shop&repository=github.com/other/shop')['project']);
+    }
+
     public function testAnArchivedProjectIsNeitherFoundNorCreatedAgain(): void
     {
         $demo = $this->project('demo');

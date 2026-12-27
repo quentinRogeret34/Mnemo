@@ -1,31 +1,25 @@
 """Branche Claude Code sur Mnemo, la mémoire du projet.
 
-  session-start  SessionStart : écrit les skills, commandes et sous-agents du projet dans .claude/, puis ligne de
-                 statut, consigne d'enregistrer les mémoires via `add_memory` sans attendre qu'on le demande, puis
-                 mémoire du projet (conventions, décisions, règles validées)
-  file-read      PostToolUse Read : injecte règles, documents et mémoires liés au fichier lu
+  session-start  SessionStart : ligne de statut, consigne d'enregistrer les mémoires via `add_memory` sans attendre
+                 qu'on le demande, puis mémoire du projet (conventions, décisions, préférences)
+  file-read      PostToolUse Read : injecte les mémoires liées au fichier lu
   capture        SessionEnd, PreCompact : envoie la partie nouvelle du transcript à `learn`, en arrière-plan
   capture-run    le travail de capture lui-même, lancé détaché par `capture`
 
-Le projet est celui que nomme MNEMO_PROJECT (son slug dans le graphe). Sans cette variable, c'est celui du dépôt
-distant `origin`, sinon celui dont le chemin contient le dossier courant (même machine que le serveur seulement).
+Le projet est celui que nomme MNEMO_PROJECT (son slug). Sans cette variable, il est déduit de git : le dépôt distant
+`origin`, à défaut un autre dépôt distant, à défaut le dossier du dépôt (le même pour ses sous-dossiers et ses worktrees).
 Un projet inconnu est créé par le serveur au début de la session, nommé d'après le slug, le dépôt ou le dossier.
 Serveur absent ou erreur : le hook ne dit rien et sort en 0, il ne gêne jamais la session.
 
-Les fichiers de .claude/ écrits par le plugin sont notés dans un manifeste (dossier d'état du plugin) : seuls ceux-là
-sont réécrits ou retirés quand ils changent ou disparaissent dans Mnemo, un fichier local du même nom n'est jamais
-touché. Ils sont listés dans .git/info/exclude, entre deux marqueurs : git les ignore sans rien commiter.
-
 Variables, à poser dans le bloc "env" de .claude/settings.json du projet (la clé dans settings.local.json) :
   MNEMO_URL       adresse du serveur, défaut http://localhost:8080
-  MNEMO_PROJECT   slug du projet dans le graphe, pour ne pas le déduire du dépôt
+  MNEMO_PROJECT   slug du projet, pour ne pas le déduire du dépôt
   MNEMO_API_KEY   clé d'API, quand le serveur en demande une
   MNEMO_DISABLED  1 coupe tout
   MNEMO_CAPTURE   0 coupe l'envoi des transcripts
 Bibliothèque standard seulement.
 """
 
-import hashlib
 import json
 import os
 import re
@@ -53,8 +47,6 @@ SECRETS = [
     (re.compile(r"\b(?![0-9a-f]{40}\b)(?=[A-Za-z0-9+_-]*\d)(?=[A-Za-z0-9+_-]*[A-Za-z])[A-Za-z0-9+_-]{40,}={0,2}"), "[MASQUÉ]"),
 ]
 NOISE = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
-ASSET_PATH = re.compile(r"^\.claude/(?:skills/[a-z0-9-]+/SKILL|commands/[a-z0-9-]+|agents/[a-z0-9-]+)\.md$")
-EXCLUDE_BEGIN, EXCLUDE_END = "# mnemo:begin", "# mnemo:end"
 REMOTE = re.compile(r"^(?:[a-z][a-z0-9+.-]*://)?(?:[^@/]+@)?(?P<host>[a-z0-9][a-z0-9.-]+)(?::\d+(?=/))?[:/](?P<path>[^/?#][^?#]*?)(?:\.git)?/?$", re.I)
 
 
@@ -66,13 +58,13 @@ def scope(data: dict) -> dict:
     """Ce qui désigne le projet au serveur : le dossier de travail, le dépôt distant, et le slug s'il est configuré."""
     cwd = cwd_of(data)
     project, repository = os.environ.get("MNEMO_PROJECT"), repository_of(cwd)
-    return {"cwd": cwd} | ({"repository": repository} if repository else {}) | ({"project": project} if project else {})
+    return {"cwd": home_of(cwd)} | ({"repository": repository} if repository else {}) | ({"project": project} if project else {})
 
 
 def request(path: str, params: dict | None = None, payload: dict | None = None, timeout: float = READ_TIMEOUT) -> tuple[int, dict]:
     url = base_url() + path + ("?" + urllib.parse.urlencode(params) if params else "")
     data = None if payload is None else json.dumps(payload).encode("utf-8")
-    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    headers = {"Accept": "application/json", "Content-Type": "application/json", "X-Mnemo-Client": "claude-code"}
     if os.environ.get("MNEMO_API_KEY"):
         headers["Authorization"] = "Bearer " + os.environ["MNEMO_API_KEY"]
     req = urllib.request.Request(url, data=data, headers=headers)
@@ -112,67 +104,33 @@ def branch_of(cwd: str) -> str:
 
 
 def repository_of(cwd: str) -> str:
-    """Le dépôt distant `origin` en « hôte/propriétaire/dépôt », sans identifiants ; vide s'il n'y en a pas."""
-    match = REMOTE.match(git(cwd, "remote", "get-url", "origin"))
-    return f"{match['host']}/{match['path']}".lower() if match else ""
+    """Le dépôt distant en « hôte/propriétaire/dépôt », sans identifiants : `origin`, sinon le premier qui a un hôte."""
+    for remote in ["origin", *git(cwd, "remote").splitlines()]:
+        if match := REMOTE.match(git(cwd, "remote", "get-url", remote)):
+            return f"{match['host']}/{match['path']}".lower()
+    return ""
 
 
-def sync_assets(data: dict) -> None:
-    cwd = cwd_of(data)
-    status, body = request("/api/agent-assets", scope(data))
-    files = body.get("files")
-    if status != 200 or not isinstance(files, list):
-        return
-    root = Path(git(cwd, "rev-parse", "--show-toplevel") or cwd).resolve()
-    manifest = state_dir() / f"assets-{hashlib.sha1(str(root).encode('utf-8')).hexdigest()}.json"
+def root_of(cwd: str) -> str:
+    """La racine du dépôt où l'on travaille, celle du worktree le cas échéant ; le dossier lui-même hors de git."""
+    return git(cwd, "rev-parse", "--show-toplevel") or cwd
+
+
+def home_of(cwd: str) -> str:
+    """Le dossier qui désigne le projet : la racine du dépôt principal, commune à ses sous-dossiers et ses worktrees."""
+    common = Path(git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    return str(common.parent) if common.name == ".git" else root_of(cwd)
+
+
+def relative(cwd: str, path: str) -> str:
+    """Le chemin d'un fichier depuis la racine du dépôt ; inchangé s'il n'y est pas."""
     try:
-        managed = set(json.loads(manifest.read_text(encoding="utf-8")))
-    except (OSError, ValueError, TypeError):
-        managed = set()
-
-    served = {}
-    for file in files:
-        if isinstance(file, dict) and isinstance(file.get("path"), str) and isinstance(file.get("content"), str) and ASSET_PATH.match(file["path"]):
-            served[file["path"]] = file["content"]
-
-    kept = set()
-    for path, content in served.items():
-        target = root / path
-        if target.exists() and path not in managed:
-            continue
-        if not target.exists() or target.read_text(encoding="utf-8") != content:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content, encoding="utf-8")
-        kept.add(path)
-
-    for path in managed - kept:
-        target = root / path
-        target.unlink(missing_ok=True)
-        if target.parent.name not in ("commands", "agents") and target.parent.is_dir() and not any(target.parent.iterdir()):
-            target.parent.rmdir()
-
-    manifest.write_text(json.dumps(sorted(kept)), encoding="utf-8")
-    exclude_assets(root, sorted(kept))
-
-
-def exclude_assets(root: Path, paths: list[str]) -> None:
-    git_path = git(str(root), "rev-parse", "--git-path", "info/exclude")
-    if not git_path:
-        return
-    exclude = Path(git_path) if Path(git_path).is_absolute() else root / git_path
-    text = exclude.read_text(encoding="utf-8") if exclude.exists() else ""
-    text = re.sub(rf"\n?{EXCLUDE_BEGIN}\n.*?{EXCLUDE_END}\n?", "\n", text, flags=re.S).rstrip("\n")
-    if paths:
-        text += ("\n" if text else "") + "\n".join([EXCLUDE_BEGIN, *("/" + path for path in paths), EXCLUDE_END])
-    exclude.parent.mkdir(parents=True, exist_ok=True)
-    exclude.write_text(text + "\n" if text else "", encoding="utf-8")
+        return Path(cwd, path).resolve().relative_to(Path(root_of(cwd)).resolve()).as_posix()
+    except ValueError:
+        return path
 
 
 def session_start(data: dict) -> None:
-    try:
-        sync_assets(data)
-    except Exception:  # une sync ratée ne doit pas priver la session de sa mémoire
-        pass
     cwd = cwd_of(data)
     status, body = request("/api/context", scope(data))
     project = body.get("project")
@@ -206,7 +164,7 @@ def file_read(data: dict) -> None:
     path = tool_input.get("file_path") if isinstance(tool_input, dict) else None
     if not isinstance(path, str) or not path:
         return
-    status, body = request("/api/file-context", scope(data) | {"path": path})
+    status, body = request("/api/file-context", scope(data) | {"path": relative(cwd_of(data), path)})
     if status == 200:
         emit("PostToolUse", str(body.get("context") or ""))
 
@@ -276,7 +234,7 @@ def capture_run(data: dict) -> None:
     if len(text) < MIN_CHARS:
         return
     label = f"claude-code {session[:8]} ({data.get('hook_event_name') or 'capture'})"
-    status, body = request("/api/learn", payload=scope(data) | {"text": text[-MAX_CHARS:], "label": label}, timeout=LEARN_TIMEOUT)
+    status, body = request("/api/learn", payload=scope(data) | {"text": text[-MAX_CHARS:], "label": label, "agent": "claude-code", "session": session}, timeout=LEARN_TIMEOUT)
 
     (state_dir() / "last.json").write_text(json.dumps({"session": session, "status": status, "response": body}, ensure_ascii=False), encoding="utf-8")
     # 422 : projet que cette clé ne peut ni atteindre ni créer, inutile de renvoyer ces lignes. Autre échec : réessayé à la prochaine capture.

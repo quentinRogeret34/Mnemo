@@ -58,6 +58,16 @@ final class McpServerTest extends WebTestCase
         self::assertSame([], $this->tool('file_context', ['project' => 'demo', 'path' => 'src/main.ts'])['memories']);
     }
 
+    public function testAnAgentNamesItsProjectByItsRemote(): void
+    {
+        $remote = 'git@github.com:acme/shop.git';
+        self::assertSame([], $this->tool('search', ['query' => 'remises', 'project' => $remote])['results']);
+        $added = $this->tool('add_memory', ['text' => 'Les remises se cumulent.', 'projects' => [$remote, 'https://github.com/acme/shop']]);
+        self::assertSame(['shop'], $added['memory']['projects']);
+        self::assertSame('github.com/acme/shop', array_column($this->tool('list_projects', []), 'repository', 'slug')['shop']);
+        self::assertSame('shop', $this->tool('file_context', ['project' => $remote, 'path' => 'src/main.ts'])['project']);
+    }
+
     public function testAMemoryIsReadChangedAndWithdrawn(): void
     {
         $id = $this->tool('add_memory', ['text' => 'Le cache dure 10 minutes.', 'projects' => ['demo'], 'agent' => 'codex'])['id'];

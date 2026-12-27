@@ -38,7 +38,7 @@ final class WriteTools
     /**
      * @param string       $text       one short, self-contained fact, decision, convention or learning
      * @param string       $type       kind of memory
-     * @param list<string> $projects   slugs of the projects the memory is about; an unknown one is created
+     * @param list<string> $projects   slug, git remote or absolute directory of each project the memory is about; an unknown one is created
      * @param list<string> $files      paths, relative to the repository root, of the files the memory is about
      * @param string|null  $agent      name of the calling agent, e.g. claude-code
      * @param string|null  $session    id of the session the memory comes from
@@ -123,7 +123,7 @@ final class WriteTools
      * @param string      $text    the source: a conversation transcript, a file, a diff or a code review
      * @param string      $kind    kind of source
      * @param string      $label   stable label shown with the learnings, e.g. a branch range or a transcript name
-     * @param string      $project slug of the project the learnings belong to; an unknown one is created
+     * @param string      $project slug, git remote or absolute directory of the project the learnings belong to; an unknown one is created
      * @param string|null $agent   name of the calling agent, e.g. claude-code
      * @param string|null $session id of the session the source comes from
      *
@@ -146,13 +146,14 @@ final class WriteTools
         $sourceKind = SourceKind::tryFrom($kind) ?? throw new ToolCallException(\sprintf('Unknown kind "%s".', $kind));
         $label = mb_substr(trim($label), 0, 255);
 
+        $target = $this->projects->forWriting($project);
         try {
-            $report = $this->learner->learn(new Source($sourceKind, '' === $label ? $kind : $label, $text, $agent, $session), $this->projects->forWriting($project));
+            $report = $this->learner->learn(new Source($sourceKind, '' === $label ? $kind : $label, $text, $agent, $session), $target);
         } catch (LlmUnavailable $exception) {
             throw new ToolCallException($exception->getMessage());
         }
 
-        return $report + ['review_url' => $this->urlGenerator->generate('proposal_index', ['project' => $project], UrlGeneratorInterface::ABSOLUTE_URL)];
+        return $report + ['review_url' => $this->urlGenerator->generate('proposal_index', ['project' => $target->getSlug()], UrlGeneratorInterface::ABSOLUTE_URL)];
     }
 
     private function memory(int $id): Memory

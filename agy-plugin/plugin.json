@@ -1,6 +1,6 @@
 {
   "name": "mnemo",
-  "version": "0.2.0",
+  "version": "2.0.0",
   "description": "Mémoire de projet Mnemo : contexte au démarrage, contexte par prompt et par fichier, capture des apprentissages et serveur MCP",
   "logo": "assets/logo.svg",
   "author": {
