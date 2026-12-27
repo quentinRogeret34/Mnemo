@@ -63,7 +63,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('admin-group-' ~ group.id) }}">
                         <div class="settings__intro">
                             <h3>{{ group.name }}</h3>
-                            <p class="muted">{{ 'admin.members'|trans({count: group.users|length}) }}{% if group.users is not empty %} : {{ group.users|map(user => user.name)|join(', ') }}{% endif %}</p>
+                            <p class="muted">{{ 'admin.members'|trans({count: group.users|length}) }}{% if group.users is not empty %} · {{ group.users|map(user => user.name)|join(', ') }}{% endif %}</p>
                         </div>
                         <div class="settings__fields">
                             <fieldset class="choices">

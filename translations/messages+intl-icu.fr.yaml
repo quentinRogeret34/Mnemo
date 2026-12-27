@@ -156,6 +156,7 @@ form:
         favorites_placeholder: 'Ajouter un modèle'
         remove_key: 'Retirer la clé enregistrée ici'
     memory:
+        project: Projet
         text: Mémoire
         text_placeholder: 'Un fait court et autonome, ex. : « Les seuils de détection sont centralisés dans catalog.ts. »'
         type: Type
@@ -303,7 +304,6 @@ memory:
         all_sources: 'Toutes les sources'
         all_types: 'Tous les types'
         archived: Archivées
-        attached_to: 'Rattachée à {name}'
         connect_agent: 'Brancher un agent'
         count: '{count, plural, one {# mémoire} other {# mémoires}}'
         empty: 'Aucune mémoire'
@@ -312,7 +312,6 @@ memory:
         more_files: '+ {count}'
         no_archived: 'Aucune mémoire archivée.'
         no_match: 'Aucune mémoire ne correspond.'
-        no_project: 'Sans projet. À rattacher ensuite.'
         project: Projet
         remove_filter: 'Retirer ce filtre'
         search: 'Rechercher dans le texte'

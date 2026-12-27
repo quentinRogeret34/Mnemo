@@ -1,4 +1,6 @@
 memory:
+    project:
+        missing: 'Choisir un projet, ou garder la mémoire pour soi.'
     text:
         blank: 'Écrire la mémoire.'
         too_long: '1000 caractères maximum.'

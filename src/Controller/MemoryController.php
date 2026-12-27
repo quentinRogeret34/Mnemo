@@ -58,11 +58,16 @@ final class MemoryController extends AbstractController
         $page = max(1, $page);
         $filter = new MemoryFilter($this->projectScope->bySlug($project), null === $type ? null : MemoryType::tryFrom($type), trim($q), $archived, $source ?: null, $agent ?: null, $session ?: null, $file ?: null);
 
-        $form = $this->createForm(MemoryFormType::class, ['type' => $filter->type ?? MemoryType::Decision, 'visibility' => MemoryVisibility::Project->value], ['visibilities' => $this->visibilities()]);
+        $projects = $this->projectScope->projects();
+        $form = $this->createForm(
+            MemoryFormType::class,
+            ['type' => $filter->type ?? MemoryType::Decision, 'visibility' => MemoryVisibility::Project->value, 'project' => $filter->project ?? (1 === \count($projects) ? $projects[0] : null)],
+            ['visibilities' => $this->visibilities(), 'projects' => $projects, 'needs_project' => null !== $this->projectScope->reachable()],
+        );
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             [$visibility, $group] = $this->audience((string) $form->get('visibility')->getData());
-            $added = $this->memoryService->add($form->get('text')->getData(), $form->get('type')->getData(), 'manual', null === $filter->project ? [] : [$filter->project], visibility: $visibility, group: $group?->getName());
+            $added = $this->memoryService->add($form->get('text')->getData(), $form->get('type')->getData(), 'manual', array_filter([$form->get('project')->getData()]), visibility: $visibility, group: $group?->getName());
 
             return $this->redirectToRoute('memory_show', ['id' => $added['memory']->getId()]);
         }
@@ -75,7 +80,7 @@ final class MemoryController extends AbstractController
             'types' => MemoryType::cases(),
             'sources' => $this->memories->values('source'),
             'agents' => $this->memories->values('agent'),
-            'projects' => $this->projectScope->projects(),
+            'projects' => $projects,
             'memories' => new Page($found['items'], $found['total'], $page, self::PAGE_SIZE),
             'form' => $form,
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));

@@ -47,6 +47,16 @@ final class MemoryTest extends WebTestCase
         self::assertSame([], $this->listed('/memories?type=decision'));
     }
 
+    public function testAMemoryIsAttachedToTheProjectChosenInTheForm(): void
+    {
+        $this->givenProject('other', 'Other project');
+        $crawler = $this->client->request('GET', '/memories');
+        $this->client->submit($crawler->selectButton('Ajouter la mémoire')->form(['memory_form[text]' => 'Une remise se cumule.', 'memory_form[project]' => 'other']));
+        self::assertResponseRedirects();
+        self::assertSame(['Une remise se cumule.'], $this->listed('/memories?project=other'));
+        self::assertSame([], $this->listed('/memories?project=demo'));
+    }
+
     public function testMemoriesAreFilteredByWhereTheyComeFrom(): void
     {
         $this->givenMemory('Les remises passent par catalog.ts.', $this->project, files: ['src/domain/catalog.ts'], source: 'mcp', agent: 'claude-code', session: 'abc');

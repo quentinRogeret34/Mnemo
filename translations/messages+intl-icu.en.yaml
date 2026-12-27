@@ -156,6 +156,7 @@ form:
         favorites_placeholder: 'Add a model'
         remove_key: 'Remove the key saved here'
     memory:
+        project: Project
         text: Memory
         text_placeholder: 'A short, self-contained fact, e.g. "Detection thresholds live in catalog.ts."'
         type: Type
@@ -303,7 +304,6 @@ memory:
         all_sources: 'All sources'
         all_types: 'All types'
         archived: Archived
-        attached_to: 'Attached to {name}'
         connect_agent: 'Connect an agent'
         count: '{count, plural, one {# memory} other {# memories}}'
         empty: 'No memory yet'
@@ -312,7 +312,6 @@ memory:
         more_files: '+ {count}'
         no_archived: 'No archived memory.'
         no_match: 'No memory matches.'
-        no_project: 'No project. Attach it later.'
         project: Project
         remove_filter: 'Remove this filter'
         search: 'Search the text'

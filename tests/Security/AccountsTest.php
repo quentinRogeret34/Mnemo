@@ -174,6 +174,9 @@ final class AccountsTest extends WebTestCase
             $this->client->submit($crawler->selectButton('Ajouter la mémoire')->form(['memory_form[text]' => $text, 'memory_form[visibility]' => $visibility]));
             self::assertResponseRedirects();
         }
+        $crawler = $this->client->request('GET', '/memories');
+        $this->client->submit($crawler->selectButton('Ajouter la mémoire')->form(['memory_form[text]' => 'Sans projet.', 'memory_form[project]' => '']));
+        self::assertSelectorTextContains('#memory-new[open] .form-error', 'Choisir un projet');
         $private = $this->entityManager->getRepository(Memory::class)->findOneBy(['text' => 'Alice préfère les réponses courtes.']);
         self::assertSame([$alice->getId(), MemoryVisibility::Personal], [$private->getOwner()?->getId(), $private->getVisibility()]);
 

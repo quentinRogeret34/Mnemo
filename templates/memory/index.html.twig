@@ -88,8 +88,13 @@
                 {% if invalid %}<div id="memory-new-text-error" role="alert">{% for error in form.text.vars.errors %}<p class="form-error">{{ error.message }}</p>{% endfor %}</div>{% endif %}
             </div>
             {{ form_row(form.type) }}
+            {% set invalid = form.project.vars.errors|length > 0 %}
+            <div>
+                {{ form_label(form.project) }}
+                {{ form_widget(form.project, {attr: invalid ? {'aria-invalid': 'true', 'aria-describedby': 'memory-new-project-error'} : {}}) }}
+                {% if invalid %}<div id="memory-new-project-error" role="alert">{% for error in form.project.vars.errors %}<p class="form-error">{{ error.message }}</p>{% endfor %}</div>{% endif %}
+            </div>
             {{ form_row(form.visibility) }}
-            <p class="help-text">{{ project ? 'memory.index.attached_to'|trans({name: project.name}) : 'memory.index.no_project'|trans }}</p>
             <div class="dialog__actions">
                 <button class="button" type="button" commandfor="memory-new" command="close">{{ 'common.cancel'|trans }}</button>
                 <button class="button button--primary" type="submit">{{ 'memory.index.add'|trans }}</button>
