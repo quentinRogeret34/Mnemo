@@ -35,6 +35,6 @@
             </div>
         </div>
         <p class="galaxy__detail" data-galaxy-target="detail" aria-live="polite"></p>
-        <p class="muted">{{ 'memory.graph.limit'|trans({link: '<a href="' ~ path('memory_index', scope)|e('html_attr') ~ '">' ~ 'memory.graph.table'|trans|e ~ '</a>'})|raw }}</p>
+        {% if limit %}<p class="muted">{{ 'memory.graph.limit'|trans({limit: limit, link: '<a href="' ~ path('memory_index', scope)|e('html_attr') ~ '">' ~ 'memory.graph.table'|trans|e ~ '</a>'})|raw }}</p>{% endif %}
     </section>
 {% endblock %}

@@ -287,7 +287,7 @@ memory:
             none: 'No file'
             project: Projects
         label: 'Graph of the memories and their subjects'
-        limit: 'The 300 most recent memories are shown. All of them are in {link}.'
+        limit: 'The {limit, number} most recent memories are shown. All of them are in {link}.'
         open: 'Open its page'
         project: Project
         root: 'Memory of'

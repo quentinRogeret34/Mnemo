@@ -12,7 +12,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final readonly class MemoryGalaxy
 {
-    private const LIMIT = 1000;
+    public const LIMIT = 1000;
 
     public function __construct(
         private MemoryRepository $memories,

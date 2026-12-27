@@ -89,7 +89,12 @@ final class MemoryController extends AbstractController
     #[Route('/memories/graph', name: 'memory_graph', methods: ['GET'])]
     public function graph(#[MapQueryParameter] ?string $project = null): Response
     {
-        return $this->render('memory/graph.html.twig', ['project' => $this->projectScope->bySlug($project)]);
+        $scope = $this->projectScope->bySlug($project);
+
+        return $this->render('memory/graph.html.twig', [
+            'project' => $scope,
+            'limit' => $this->memories->list(new MemoryFilter($scope), 1)['total'] > MemoryGalaxy::LIMIT ? MemoryGalaxy::LIMIT : null,
+        ]);
     }
 
     #[Route('/memories/graph/data', name: 'memory_graph_data', methods: ['GET'], format: 'json')]

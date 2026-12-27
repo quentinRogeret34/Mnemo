@@ -7,9 +7,10 @@ const KINDS = ['code_file', 'project', 'none'];
 const KIND_TOKENS = { code_file: '--color-ink', project: '--color-ink', none: '--color-faint' };
 const TYPE_TOKENS = { decision: '--color-type-decision', convention: '--color-type-convention', task_learning: '--color-type-task_learning', preference: '--color-type-preference', fact: '--color-type-fact' };
 const CARD = { width: 236, height: 62 };
-const GAP = { column: 268, level: 128, stack: 92 };
+const GAP = { column: 292, level: 128, stack: 88, indent: 24 };
+const COLUMNS = 4;
 const OPEN_ALL = { hubs: 6, memories: 12 };
-const OPEN_KINDS = 8;
+const OPEN_KINDS = 16;
 const MIN_FIT_ZOOM = 0.55;
 
 function clip(text, length, fromEnd = false) {
@@ -26,7 +27,7 @@ function icon(color) {
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-// The memory graph as a tree of cards: scope, kinds of subject, subjects, then the memories about each subject stacked below it.
+// The memory graph as a tree of cards: scope, kinds of subject, subjects in a few columns, then the memories about each subject indented below it.
 // A memory about several subjects is drawn under each of them. A graph too big to read at once opens folded, one level per click.
 export default class extends Controller {
     static targets = ['canvas', 'empty', 'detail', 'count', 'zoom'];
@@ -173,25 +174,29 @@ export default class extends Controller {
             const kindOpen = this.open.has(kind);
             const hubX = [];
             if (kindOpen) {
-                hubs.forEach((hub) => {
-                    const x = column++ * GAP.column;
+                const columns = Array.from({ length: Math.min(hubs.length, COLUMNS) }, () => ({ x: column++ * GAP.column, y: GAP.level * 2, last: kind }));
+                hubs.forEach((hub, position) => {
+                    const place = columns[position % columns.length];
+                    const { x, y } = place;
                     const hubOpen = this.open.has(hub.id);
                     const memories = this.children.get(hub.id);
                     hubX.push(x);
                     nodes.push({
                         group: 'nodes',
                         data: { id: hub.id, role: 'hub', url: hub.url, full: hub.label, icon: icon(color(KIND_TOKENS[kind])), text: `${labels.hubs[kind]} · ${trans('js.galaxy.memories', { count: memories.length })}\n${clip(hub.label, 26, kind === 'code_file')}` },
-                        position: { x, y: GAP.level * 2 },
+                        position: { x, y },
                         classes: hubOpen ? '' : 'folded',
                     });
-                    edges.push({ group: 'edges', data: { id: `${kind}->${hub.id}`, source: kind, target: hub.id } });
+                    edges.push({ group: 'edges', data: { id: `${place.last}->${hub.id}`, source: place.last, target: hub.id }, classes: place.last === kind ? '' : 'stack' });
+                    place.last = hub.id;
+                    place.y += GAP.stack * (1 + (hubOpen ? memories.length : 0));
                     if (hubOpen) {
                         memories.forEach((memory, index) => {
                             const id = `${hub.id}/${memory.id}`;
                             nodes.push({
                                 group: 'nodes',
-                                data: { id, role: 'memory', url: memory.url, full: memory.label, icon: icon(color(TYPE_TOKENS[memory.type] ?? '--color-faint')), text: `${labels.types[memory.type] ?? memory.type}\n${clip(memory.label, 56)}` },
-                                position: { x, y: GAP.level * 3 + index * GAP.stack },
+                                data: { id, role: 'memory', url: memory.url, full: memory.label, icon: icon(color(TYPE_TOKENS[memory.type] ?? '--color-faint')), text: `${labels.types[memory.type] ?? memory.type}\n${clip(memory.label, 44)}` },
+                                position: { x: x + GAP.indent, y: y + (index + 1) * GAP.stack },
                             });
                             const previous = index === 0 ? hub.id : `${hub.id}/${memories[index - 1].id}`;
                             edges.push({ group: 'edges', data: { id: `${previous}->${id}`, source: previous, target: id }, classes: 'stack' });

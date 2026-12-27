@@ -287,7 +287,7 @@ memory:
             none: 'Sans fichier'
             project: Projets
         label: 'Graphe des mémoires et de leurs sujets'
-        limit: 'Les 300 mémoires les plus récentes sont affichées. Toutes sont dans {link}.'
+        limit: 'Les {limit, number} mémoires les plus récentes sont affichées. Toutes sont dans {link}.'
         open: 'Ouvrir la fiche'
         project: Projet
         root: 'Mémoire de'

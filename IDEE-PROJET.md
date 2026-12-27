@@ -1,5 +1,9 @@
 # Idée projet : graphe de connaissance projet (mémoire + RAG + règles métier)
 
+> **V2, 2026-12-27.** Ce document décrit l'idée d'origine et la V1. La V2 en garde
+> la mémoire et laisse le reste : Mnemo est la mémoire open source des agents de
+> code, à la manière de Mem0. Voir `README.md` et `PRODUCT.md`.
+
 Document de reprise. Rédigé le 2026-11-07 à partir d'une session d'exploration,
 mis à jour le 2026-11-08 (connecteurs, synchronisation planifiée, liens manuels,
 wiki généré, état des lieux des produits de type DeepWiki), puis le 2026-11-08 au

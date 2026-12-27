@@ -33,7 +33,7 @@
     --color-danger-soft: light-dark(oklch(94% 0.03 30), oklch(28% 0.09 18));
 
     --color-series: light-dark(#3343e6, #7f8cff);
-    --color-series-2: light-dark(#e0553a, #f07558);
+    --color-series-2: light-dark(#e0553a, #e96b4d);
 
     --color-type-decision: light-dark(var(--sweep-night), oklch(82% 0.08 275));
     --color-type-convention: light-dark(var(--sweep-blue), oklch(70% 0.16 274));

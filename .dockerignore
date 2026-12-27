@@ -9,7 +9,6 @@ docker/.env
 tests/
 docs/
 video/
-fixtures/
 .idea/
 .phpunit.cache/
 .php-cs-fixer.cache
@@ -22,3 +21,5 @@ README.md
 AGENTS.md
 CLAUDE.local.md
 .DS_Store
+PRODUCT.md
+DESIGN.md
