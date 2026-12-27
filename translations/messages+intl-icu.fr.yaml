@@ -177,10 +177,6 @@ form:
 js:
     confirm: Confirmer
     copied: Copiée
-    galaxy:
-        count: '{memories, plural, one {# mémoire} other {# mémoires}}, {subjects, plural, one {# sujet} other {# sujets}}'
-        memories: '{count, plural, one {# mémoire} other {# mémoires}}'
-        subjects: '{count, plural, one {# sujet} other {# sujets}}'
     model:
         all: 'Tous les modèles'
         clear: 'Revenir au modèle par défaut'
@@ -276,26 +272,6 @@ memory:
         saved: Enregistré.
         unknown_type: 'Type de mémoire inconnu.'
         updated: 'Modifiée le'
-    graph:
-        collapse: 'Replier tous les sujets'
-        empty: 'Aucune mémoire active à afficher.'
-        expand: 'Déplier tous les sujets'
-        file: 'Fichier de code'
-        fit: Recadrer
-        hint: "Cliquer sur un sujet pour le déplier, sur une mémoire pour l'ouvrir."
-        kinds:
-            code_file: 'Fichiers de code'
-            none: 'Sans fichier'
-            project: Projets
-        label: 'Graphe des mémoires et de leurs sujets'
-        limit: 'Les {limit, number} mémoires les plus récentes sont affichées. Toutes sont dans {link}.'
-        open: 'Ouvrir la fiche'
-        project: Projet
-        root: 'Mémoire de'
-        table: 'la liste'
-        toolbar: 'Navigation dans le graphe'
-        zoom_in: Zoomer
-        zoom_out: Dézoomer
     index:
         active: Actives
         active_filters: 'Filtres actifs'
@@ -371,7 +347,6 @@ nav:
     llm: 'Modèles de langage'
     logout: 'Se déconnecter'
     memories: Mémoires
-    memory_graph: 'Graphe des mémoires'
     no_project: 'Aucun projet'
     no_project_matches: 'Aucun projet ne correspond'
     project_settings: 'Réglages du projet'

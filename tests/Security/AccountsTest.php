@@ -193,8 +193,6 @@ final class AccountsTest extends WebTestCase
 
         $this->client->request('GET', '/memories/'.$private->getId());
         self::assertResponseStatusCodeSame(404);
-        $this->client->request('GET', '/memories/graph/data?project=demo');
-        self::assertCount(1, array_filter(json_decode((string) $this->client->getResponse()->getContent(), true)['nodes'], static fn (array $node): bool => 'memory' === $node['kind']));
 
         [$key, $token] = ApiKey::generate('laptop de Bob');
         $key->setOwner($this->entityManager->find(User::class, $bob->getId()));

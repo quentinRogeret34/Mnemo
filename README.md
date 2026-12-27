@@ -34,8 +34,7 @@ A coding agent forgets everything between two sessions. Mnemo remembers for it: 
     <td width="50%"><img src="docs/screenshots/dashboard.png" alt="Memories recalled and added per day, and their types"><br><sub><b>Dashboard</b>: what the agents recalled and wrote.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/memories.png" alt="List of the memories of a project with their files and agents"><br><sub><b>Memories</b>: each one with its type, its files and the agent that wrote it.</sub></td>
-    <td width="50%"><img src="docs/screenshots/memory-graph.png" alt="Memories arranged around the code files they are about"><br><sub><b>Memory graph</b>: the memories around the files they are about.</sub></td>
+    <td colspan="2"><img src="docs/screenshots/memories.png" alt="List of the memories of a project with their files and agents"><br><sub><b>Memories</b>: each one with its type, its files and the agent that wrote it.</sub></td>
   </tr>
 </table>
 

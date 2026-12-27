@@ -72,7 +72,7 @@ A sidebar of 15rem, a page title, then rows separated by hairlines. No card arou
 
 ## Elevation & Depth
 
-Flat. One shadow, `--shadow-pop`, for what floats above the page: menu, dialog, toolbar of the graph.
+Flat. One shadow, `--shadow-pop`, for what floats above the page: menu, dialog, toast.
 
 ## Shapes
 

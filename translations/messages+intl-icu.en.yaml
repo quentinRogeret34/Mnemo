@@ -177,10 +177,6 @@ form:
 js:
     confirm: Confirm
     copied: Copied
-    galaxy:
-        count: '{memories, plural, one {# memory} other {# memories}}, {subjects, plural, one {# subject} other {# subjects}}'
-        memories: '{count, plural, one {# memory} other {# memories}}'
-        subjects: '{count, plural, one {# subject} other {# subjects}}'
     model:
         all: 'All models'
         clear: 'Back to the default model'
@@ -276,26 +272,6 @@ memory:
         saved: Saved.
         unknown_type: 'Unknown memory type.'
         updated: 'Updated on'
-    graph:
-        collapse: 'Fold every subject'
-        empty: 'No active memory to show.'
-        expand: 'Unfold every subject'
-        file: 'Code file'
-        fit: 'Fit to view'
-        hint: 'Click a subject to unfold it, a memory to open it.'
-        kinds:
-            code_file: 'Code files'
-            none: 'No file'
-            project: Projects
-        label: 'Graph of the memories and their subjects'
-        limit: 'The {limit, number} most recent memories are shown. All of them are in {link}.'
-        open: 'Open its page'
-        project: Project
-        root: 'Memory of'
-        table: 'the list'
-        toolbar: 'Graph navigation'
-        zoom_in: 'Zoom in'
-        zoom_out: 'Zoom out'
     index:
         active: Active
         active_filters: 'Active filters'
@@ -371,7 +347,6 @@ nav:
     llm: 'Language models'
     logout: 'Log out'
     memories: Memories
-    memory_graph: 'Memory graph'
     no_project: 'No project'
     no_project_matches: 'No matching project'
     project_settings: 'Project settings'

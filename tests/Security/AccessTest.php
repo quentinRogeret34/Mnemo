@@ -221,8 +221,7 @@ final class AccessTest extends WebTestCase
         self::assertSame('SAMEORIGIN', $this->client->getResponse()->headers->get('X-Frame-Options'));
         self::assertCount(0, $crawler->filter('form[action="'.$page.'/delete"], form[action="'.$page.'/archive"]'));
 
-        $this->client->request('GET', '/memories/graph/data?project=demo');
-        self::assertNotContains('Other', array_column(json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR)['nodes'], 'label'));
+        self::assertStringNotContainsString('Other', $this->client->request('GET', '/memories?project=demo')->filter('.memory-list')->text());
 
         foreach (['delete', 'archive'] as $action) {
             $this->client->request('POST', $page.'/'.$action, ['_token' => 'forged']);

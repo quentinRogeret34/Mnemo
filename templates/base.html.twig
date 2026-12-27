@@ -29,7 +29,7 @@
                     <nav class="crumbs" aria-label="{{ 'layout.breadcrumbs'|trans }}">{% block crumbs %}{% endblock %}</nav>
                     <div class="header__actions">
                         {% set help = {
-                            memory_index: 'memories', memory_show: 'memories', memory_graph: 'memories', proposal_index: 'review', activity: 'mcp', dashboard: 'memories',
+                            memory_index: 'memories', memory_show: 'memories', proposal_index: 'review', activity: 'mcp', dashboard: 'memories',
                             project_index: 'start', project_settings: 'start', api_key_index: 'plugin', llm_settings: 'models', admin_users: 'access',
                         }[app.request.attributes.get('_route')] ?? null %}
                         <button class="button button--ghost palette-trigger" type="button" data-action="search-hotkey#palette" aria-keyshortcuts="Meta+K Control+K"><twig:ux:icon name="lucide:search" /><span class="header__label">{{ 'layout.search'|trans }}</span> <kbd class="kbd" aria-hidden="true">⌘K</kbd></button>

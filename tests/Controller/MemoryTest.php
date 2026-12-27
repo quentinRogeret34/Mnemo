@@ -75,20 +75,6 @@ final class MemoryTest extends WebTestCase
         self::assertSame('/memories?project=demo', $crawler->filter('.chip--reset')->attr('href'));
     }
 
-    public function testTheGraphDrawsMemoriesAroundTheirFiles(): void
-    {
-        $this->givenMemory('Les remises passent par catalog.ts.', $this->project, files: ['src/domain/catalog.ts']);
-        $this->givenMemory('Le projet vise les petites équipes.', $this->project, MemoryType::Fact);
-
-        $this->client->request('GET', '/memories/graph?project=demo');
-        self::assertResponseIsSuccessful();
-        $this->client->request('GET', '/memories/graph/data?project=demo');
-        $graph = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
-
-        self::assertEquals(['code_file' => 'src/domain/catalog.ts', 'project' => 'Demo project'], array_column(array_filter($graph['nodes'], static fn (array $node): bool => 'memory' !== $node['kind']), 'label', 'kind'));
-        self::assertCount(2, $graph['edges']);
-    }
-
     public function testEmptyMemoryIsRejectedInTheOpenDialog(): void
     {
         $crawler = $this->client->request('GET', '/memories');

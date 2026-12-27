@@ -8,7 +8,6 @@ use App\Enum\MemoryType;
 use App\Enum\MemoryVisibility;
 use App\Form\MemoryFormType;
 use App\Memory\MemoryFilter;
-use App\Memory\MemoryGalaxy;
 use App\Memory\MemoryService;
 use App\Memory\MemoryStore;
 use App\Pagination\Page;
@@ -17,7 +16,6 @@ use App\Security\MemoryAccess;
 use App\Security\ProjectScope;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -35,7 +33,6 @@ final class MemoryController extends AbstractController
         private readonly MemoryStore $memoryStore,
         private readonly MemoryService $memoryService,
         private readonly EntityManagerInterface $entityManager,
-        private readonly MemoryGalaxy $memoryGalaxy,
         private readonly ProjectScope $projectScope,
         private readonly MemoryAccess $memoryAccess,
         private readonly TranslatorInterface $translator,
@@ -84,23 +81,6 @@ final class MemoryController extends AbstractController
             'memories' => new Page($found['items'], $found['total'], $page, self::PAGE_SIZE),
             'form' => $form,
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
-    }
-
-    #[Route('/memories/graph', name: 'memory_graph', methods: ['GET'])]
-    public function graph(#[MapQueryParameter] ?string $project = null): Response
-    {
-        $scope = $this->projectScope->bySlug($project);
-
-        return $this->render('memory/graph.html.twig', [
-            'project' => $scope,
-            'limit' => $this->memories->list(new MemoryFilter($scope), 1)['total'] > MemoryGalaxy::LIMIT ? MemoryGalaxy::LIMIT : null,
-        ]);
-    }
-
-    #[Route('/memories/graph/data', name: 'memory_graph_data', methods: ['GET'], format: 'json')]
-    public function graphData(#[MapQueryParameter] ?string $project = null): JsonResponse
-    {
-        return $this->json($this->memoryGalaxy->build($this->projectScope->bySlug($project)));
     }
 
     #[Route('/memories/{id}', name: 'memory_show', requirements: ['id' => '\d+'], methods: ['GET'])]
